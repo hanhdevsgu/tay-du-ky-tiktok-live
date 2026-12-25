@@ -88,13 +88,18 @@ module.exports = (game) => {
       const team = viewerTeam.get(key) === 2 ? 2 : 1;
       const prev = viewerLikeBuf.get(key) || { pending: 0, shown: false };
       prev.pending += cnt;
-      // Lần tap đầu tiên của mỗi người (hoặc mỗi 10 tim) lập tức đẩy avatar riêng + cộng mét tỉ lệ (150m/tim)!
-      if (!prev.shown || prev.pending >= 10) {
+      // Lần tap đầu của mỗi người hiện ngay avatar (+100m); mỗi 30 tim tiếp theo cộng 20m/tim (+600m/30 tim, chống lạm phát!)
+      if (!prev.shown) {
+        prev.shown = true;
+        const firstMeters = Math.max(100, Math.min(2000, prev.pending * 20));
+        prev.pending = 0;
+        viewerLikeBuf.set(key, prev);
+        emitTeamGod(team, firstMeters, ev.user);
+      } else if (prev.pending >= 30) {
         const triggerLikes = prev.pending;
         prev.pending = 0;
-        prev.shown = true;
         viewerLikeBuf.set(key, prev);
-        const meters = Math.max(300, Math.min(50000, triggerLikes * 150));
+        const meters = Math.max(200, Math.min(5000, triggerLikes * 20));
         emitTeamGod(team, meters, ev.user);
       } else {
         viewerLikeBuf.set(key, prev);
