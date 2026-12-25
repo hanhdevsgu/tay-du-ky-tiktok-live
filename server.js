@@ -24,7 +24,7 @@ const STORAGE_FILE = path.join(DATA_DIR, 'storage.json');
 fs.mkdirSync(DATA_DIR, { recursive: true });
 
 const DEFAULT_PK_CONFIG = {
-  version: 1,
+  version: 2,
   enabled: true,
   wins: { current: 0, target: 50 },
   social: {
@@ -35,22 +35,27 @@ const DEFAULT_PK_CONFIG = {
     join: { action: 0, amount: 1, number: 0, units: 0 },
   },
   gifts: [
-    // 1 xu: Rose (↑ 6KM Ngưu Ma) vs TikTok (↓ 6KM Thiên Binh)
-    { giftId: '5655', actionId: 24, number: 1, units: 6000 },
-    { giftId: '5269', actionId: 3,  number: 1, units: 6000 },
-    // 5 xu: Finger Heart (↑ 30KM Chu Tước) vs Ice cream (↓ 30KM Thanh Long)
+    // Tầng 1 (1 xu): TikTok (↑ +6KM Ngộ Không) vs Rose (↓ -6KM Phật Tổ)
+    { giftId: '5269', actionId: 24, number: 1, units: 6000 },
+    { giftId: '5655', actionId: 3,  number: 1, units: 6000 },
+    // Tầng 2 (5 xu): Finger Heart (↑ +30KM Chu Tước) vs Ice cream (↓ -30KM Thanh Long)
     { giftId: '5487', actionId: 28, number: 1, units: 30000 },
     { giftId: '7412', actionId: 27, number: 1, units: 30000 },
-    // 10-20 xu: Rosa (↑ 60KM Na Tra) vs Perfume (↓ 60KM Long Vương)
+    // Tầng 3 (10 xu): Rosa (↑ +60KM Na Tra) vs Lucky Pig (↓ -60KM Long Vương)
     { giftId: '8913', actionId: 26, number: 1, units: 60000 },
-    { giftId: '5658', actionId: 25, number: 1, units: 60000 },
-    // 99-100 xu: Hand Heart (↑ 120KM Ngộ Không) vs Hat & Mustache (↓ 120KM Phật Tổ)
-    { giftId: '5660', actionId: 22, number: 1, units: 120000 },
-    { giftId: '6427', actionId: 23, number: 1, units: 120000 },
-    // 500-1000 xu VIP: Galaxy (↑ 500KM Ngộ Không +5 Win) vs Money Gun (↓ 500KM Phật Tổ -5 Win)
-    { giftId: '11046', actionId: 22, number: 1, units: 500000 },
+    { giftId: '8825', actionId: 25, number: 1, units: 60000 },
+    // Tầng 4 (20-30 xu): Perfume (↑ +150KM Ngộ Không) vs Doughnut (↓ -150KM Phật Tổ)
+    { giftId: '5658', actionId: 22, number: 1, units: 150000 },
+    { giftId: '5879', actionId: 23, number: 1, units: 150000 },
+    // Tầng 5 (99-100 xu): Hand Heart (↑ +300KM +1W) vs Hat & Mustache (↓ -300KM -1W)
+    { giftId: '5660', actionId: 22, number: 1, units: 300000 },
+    { giftId: '5660', actionId: 10, number: 1, units: 0 },
+    { giftId: '6427', actionId: 23, number: 1, units: 300000 },
+    { giftId: '6427', actionId: 11, number: 1, units: 0 },
+    // Tầng 6 VIP (500-1000 xu): Galaxy (↑ +1.000KM +5W) vs Money Gun (↓ -1.000KM -5W)
+    { giftId: '11046', actionId: 22, number: 1, units: 1000000 },
     { giftId: '11046', actionId: 10, number: 5, units: 0 },
-    { giftId: '7168',  actionId: 23, number: 1, units: 500000 },
+    { giftId: '7168',  actionId: 23, number: 1, units: 1000000 },
     { giftId: '7168',  actionId: 11, number: 5, units: 0 },
   ],
 };
@@ -64,7 +69,7 @@ try {
 } catch (_) {
   store = {};
 }
-if (!store.config) {
+if (!store.config || Number(store.config.version || 0) < DEFAULT_PK_CONFIG.version) {
   store.config = DEFAULT_PK_CONFIG;
 }
 // Auto-reset Top Tap Tim & Top Donate fresh on every new LIVE app launch (keeps PK gift config!)
