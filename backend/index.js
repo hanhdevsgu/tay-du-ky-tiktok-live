@@ -22,7 +22,7 @@ module.exports = (game) => {
     match.action({
       actionId,
       number: 1,
-      units: Math.max(100, Math.min(1000000, Math.floor(units))),
+      units: Math.max(50, Math.min(1000000, Math.floor(units))),
       name: String(user?.name || user?.uniqueId || 'Viewer').slice(0, 100),
       viewerId: String(user?.id || user?.uniqueId || '').slice(0, 100),
       avatarUrl: String(user?.avatar || '').slice(0, 2048),
@@ -88,18 +88,17 @@ module.exports = (game) => {
       const team = viewerTeam.get(key) === 2 ? 2 : 1;
       const prev = viewerLikeBuf.get(key) || { pending: 0, shown: false };
       prev.pending += cnt;
-      // Lần tap đầu của mỗi người hiện ngay avatar (+100m); mỗi 30 tim tiếp theo cộng 20m/tim (+600m/30 tim, chống lạm phát!)
+      // Lần tap đầu của mỗi người hiện ngay avatar (+50m); mỗi 50 tim tiếp theo cộng 3m/tim (+150m/50 tim, 2000 tim = 1 quà 1 xu!)
       if (!prev.shown) {
         prev.shown = true;
-        const firstMeters = Math.max(100, Math.min(2000, prev.pending * 20));
         prev.pending = 0;
         viewerLikeBuf.set(key, prev);
-        emitTeamGod(team, firstMeters, ev.user);
-      } else if (prev.pending >= 30) {
+        emitTeamGod(team, 50, ev.user);
+      } else if (prev.pending >= 50) {
         const triggerLikes = prev.pending;
         prev.pending = 0;
         viewerLikeBuf.set(key, prev);
-        const meters = Math.max(200, Math.min(5000, triggerLikes * 20));
+        const meters = Math.max(100, Math.min(300, Math.floor(triggerLikes * 3)));
         emitTeamGod(team, meters, ev.user);
       } else {
         viewerLikeBuf.set(key, prev);
