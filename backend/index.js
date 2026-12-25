@@ -10,8 +10,8 @@ module.exports = (game) => {
   const shared = new Set();
   const seen = new Set();
   const viewerTeam = new Map(); // viewerKey -> 1 (Ngộ Không #22) or 2 (Phật Tổ #23)
-  const teamLikes = { 1: 0, 2: 0 };
-  const viewerChatCd = new Map(); // 2s anti-spam per viewer
+  const viewerLikeBuf = new Map(); // per-viewer accumulated likes so EVERY tapper shows their own avatar & stacks real meters!
+  const viewerChatCd = new Map(); // 1.8s anti-spam per viewer
   // Journey mode actions: 1-17 (classic) + 21-28 (journey gods)
   const MAX_ACTION_ID = 28;
   function viewerKey(user) {
@@ -83,12 +83,21 @@ module.exports = (game) => {
     if (!config?.enabled || !unique(ev)) return;
     const cnt = Math.max(0, Math.floor(Number(ev.count) || 0));
     const key = viewerKey(ev.user);
-    const team = key ? (viewerTeam.get(key) || 0) : 0;
-    if (team && cnt > 0) {
-      teamLikes[team] += cnt;
-      if (teamLikes[team] >= 30) {
-        teamLikes[team] %= 30;
-        emitTeamGod(team, 500, ev.user); // Mỗi 30 tim của phe cộng +500m cho Thần Tướng phe đó!
+    if (key && cnt > 0) {
+      // Mặc định tap tim đẩy phe Ngộ Không (1); nếu đã gõ 2 thì đẩy phe Phật Tổ (2)
+      const team = viewerTeam.get(key) === 2 ? 2 : 1;
+      const prev = viewerLikeBuf.get(key) || { pending: 0, shown: false };
+      prev.pending += cnt;
+      // Lần tap đầu tiên của mỗi người (hoặc mỗi 10 tim) lập tức đẩy avatar riêng + cộng mét tỉ lệ (150m/tim)!
+      if (!prev.shown || prev.pending >= 10) {
+        const triggerLikes = prev.pending;
+        prev.pending = 0;
+        prev.shown = true;
+        viewerLikeBuf.set(key, prev);
+        const meters = Math.max(300, Math.min(50000, triggerLikes * 150));
+        emitTeamGod(team, meters, ev.user);
+      } else {
+        viewerLikeBuf.set(key, prev);
       }
     }
     const rule = config.social?.like;

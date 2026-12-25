@@ -38,36 +38,47 @@
       display: inline-flex;
       align-items: center;
       gap: 3px;
-      padding: 1px 6px;
-      border-radius: 5px;
+      padding: 1.5px 7px;
+      border-radius: 6px;
       font-size: clamp(8.5px, 1.7vw, 12px);
       font-weight: 900;
-      letter-spacing: 0.03em;
+      letter-spacing: 0.04em;
       text-transform: uppercase;
       color: #ffffff;
       text-shadow: -1.2px -1.2px 0 #000, 1.2px -1.2px 0 #000, -1.2px 1.2px 0 #000, 1.2px 1.2px 0 #000;
-      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.7);
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.78), inset 0 1px 0 rgba(255, 255, 255, 0.35);
     }
     .tdk-side-hdr.up {
-      background: linear-gradient(90deg, rgba(2, 132, 199, 0.9), rgba(16, 185, 129, 0.85));
-      border: 1px solid rgba(125, 211, 252, 0.85);
+      background: linear-gradient(90deg, rgba(2, 132, 199, 0.92), rgba(16, 185, 129, 0.88));
+      border: 1.5px solid #7dd3fc;
     }
     .tdk-side-hdr.dn {
-      background: linear-gradient(90deg, rgba(220, 38, 38, 0.85), rgba(185, 28, 28, 0.92));
-      border: 1px solid rgba(252, 165, 165, 0.85);
+      background: linear-gradient(90deg, rgba(220, 38, 38, 0.88), rgba(185, 28, 28, 0.94));
+      border: 1.5px solid #fca5a5;
     }
 
-    /* Transparent floating gift rows — ZERO bulky dark boxes blocking the game! */
+    /* Slim jewel-framed translucent pills — crisp metallic border, zero heavy dark boxes! */
     .tdk-gift-row {
       display: flex;
       align-items: center;
       gap: clamp(3px, 0.6vw, 5px);
-      padding: 0;
-      background: transparent;
+      padding: 1px 6px 1px 3px;
+      border-radius: 999px;
+      background: rgba(8, 12, 24, 0.46);
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.65);
+    }
+    #tdk-side-left .tdk-gift-row {
+      border: 1px solid rgba(125, 211, 252, 0.72);
+      border-left: 2.5px solid #38bdf8;
+      box-shadow: 0 0 7px rgba(56, 189, 248, 0.3), 0 2px 6px rgba(0, 0, 0, 0.65);
     }
     #tdk-side-right .tdk-gift-row {
       flex-direction: row-reverse;
+      padding: 1px 3px 1px 6px;
       text-align: right;
+      border: 1px solid rgba(252, 165, 165, 0.72);
+      border-right: 2.5px solid #f87171;
+      box-shadow: 0 0 7px rgba(248, 113, 113, 0.3), 0 2px 6px rgba(0, 0, 0, 0.65);
     }
 
     .tdk-gift-ico {
@@ -261,23 +272,23 @@
     return cat ? cat[3] : '';
   }
 
-  // Ultra-clean 1-line values matching DEFAULT_PK_CONFIG (v2) 100% — phone-safe & crystal clear!
+  // Full explicit meter numbers with dot separators matching DEFAULT_PK_CONFIG (v2) 100%!
   const UP_GIFTS = [
-    { giftId: '5269',  val: '+6K',   win: '' },
-    { giftId: '5487',  val: '+30K',  win: '' },
-    { giftId: '8913',  val: '+60K',  win: '' },
-    { giftId: '5658',  val: '+150K', win: '' },
-    { giftId: '5660',  val: '+300K', win: '+1W' },
-    { giftId: '11046', val: '+1M',   win: '+5W' },
+    { giftId: '5269',  val: '+6.000m',     win: '' },
+    { giftId: '5487',  val: '+30.000m',    win: '' },
+    { giftId: '8913',  val: '+60.000m',    win: '' },
+    { giftId: '5658',  val: '+150.000m',   win: '' },
+    { giftId: '5660',  val: '+300.000m',   win: '+1W' },
+    { giftId: '11046', val: '+1.000.000m', win: '+5W' },
   ];
 
   const DN_GIFTS = [
-    { giftId: '5655', val: '-6K',   win: '' },
-    { giftId: '7412', val: '-30K',  win: '' },
-    { giftId: '8825', val: '-60K',  win: '' },
-    { giftId: '5879', val: '-150K', win: '' },
-    { giftId: '6427', val: '-300K', win: '-1W' },
-    { giftId: '7168', val: '-1M',   win: '-5W' },
+    { giftId: '5655', val: '-6.000m',     win: '' },
+    { giftId: '7412', val: '-30.000m',    win: '' },
+    { giftId: '8825', val: '-60.000m',    win: '' },
+    { giftId: '5879', val: '-150.000m',   win: '' },
+    { giftId: '6427', val: '-300.000m',   win: '-1W' },
+    { giftId: '7168', val: '-1.000.000m', win: '-5W' },
   ];
 
   function renderSide(container, list, dir) {
