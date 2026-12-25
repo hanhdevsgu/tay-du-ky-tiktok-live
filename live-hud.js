@@ -1,4 +1,4 @@
-/* Tây Du Ký Online — Symmetrical 2-Sided PK Gift Overlay (Left: -> UP Ngộ Không | Right: Phật Tổ DOWN <-) */
+/* Tây Du Ký Online — Phone-Safe Transparent 2-Sided PK Gift Overlay (Left: -> UP | Right: DOWN <-) */
 (() => {
   'use strict';
 
@@ -16,103 +16,98 @@
       display: none !important;
     }
 
-    /* Symmetrical Left (UP / Ngộ Không) & Right (DOWN / Phật Tổ) Gift Columns */
+    /* Phone-Safe Inset (7.5% from left/right edges so iPhone/Android TikTok 19.5:9 crop NEVER cuts icons!) */
     .tdk-side {
       position: absolute;
-      top: 29%;
+      top: 26%;
       display: flex;
       flex-direction: column;
-      gap: clamp(2px, 0.55vh, 4px);
+      gap: clamp(2px, 0.7vh, 5px);
       z-index: 6;
     }
     #tdk-side-left {
-      left: 4px;
+      left: 7.5%;
       align-items: flex-start;
     }
     #tdk-side-right {
-      right: 4px;
+      right: 7.5%;
       align-items: flex-end;
     }
 
     .tdk-side-hdr {
       display: inline-flex;
       align-items: center;
-      gap: 4px;
-      padding: 2px 7px;
-      border-radius: 6px;
-      font-size: clamp(9px, 1.85vw, 13px);
+      gap: 3px;
+      padding: 1px 6px;
+      border-radius: 5px;
+      font-size: clamp(8.5px, 1.7vw, 12px);
       font-weight: 900;
       letter-spacing: 0.03em;
       text-transform: uppercase;
       color: #ffffff;
-      text-shadow: -1px -1px 0 #000, 1px -1px 0 #000, -1px 1px 0 #000, 1px 1px 0 #000;
-      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.72);
+      text-shadow: -1.2px -1.2px 0 #000, 1.2px -1.2px 0 #000, -1.2px 1.2px 0 #000, 1.2px 1.2px 0 #000;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.7);
     }
     .tdk-side-hdr.up {
-      background: linear-gradient(90deg, rgba(2, 132, 199, 0.92), rgba(16, 185, 129, 0.88));
+      background: linear-gradient(90deg, rgba(2, 132, 199, 0.9), rgba(16, 185, 129, 0.85));
       border: 1px solid rgba(125, 211, 252, 0.85);
     }
     .tdk-side-hdr.dn {
-      background: linear-gradient(90deg, rgba(220, 38, 38, 0.88), rgba(185, 28, 28, 0.94));
+      background: linear-gradient(90deg, rgba(220, 38, 38, 0.85), rgba(185, 28, 28, 0.92));
       border: 1px solid rgba(252, 165, 165, 0.85);
     }
 
+    /* Transparent floating gift rows — ZERO bulky dark boxes blocking the game! */
     .tdk-gift-row {
       display: flex;
       align-items: center;
-      gap: clamp(3px, 0.7vw, 6px);
-      padding: 1.5px 6px 1.5px 4px;
-      border-radius: 8px;
-      background: rgba(8, 12, 22, 0.72);
-      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.65);
-    }
-    #tdk-side-left .tdk-gift-row {
-      border-left: 2.5px solid #38bdf8;
-      border-top: 1px solid rgba(56, 189, 248, 0.28);
-      border-bottom: 1px solid rgba(56, 189, 248, 0.2);
-      border-right: 1px solid rgba(255, 255, 255, 0.1);
+      gap: clamp(3px, 0.6vw, 5px);
+      padding: 0;
+      background: transparent;
     }
     #tdk-side-right .tdk-gift-row {
       flex-direction: row-reverse;
-      padding: 1.5px 4px 1.5px 6px;
-      border-right: 2.5px solid #f87171;
-      border-top: 1px solid rgba(248, 113, 113, 0.28);
-      border-bottom: 1px solid rgba(248, 113, 113, 0.2);
-      border-left: 1px solid rgba(255, 255, 255, 0.1);
       text-align: right;
     }
 
     .tdk-gift-ico {
-      width: clamp(19px, 3.6vw, 28px);
-      height: clamp(19px, 3.6vw, 28px);
+      width: clamp(20px, 3.8vw, 29px);
+      height: clamp(20px, 3.8vw, 29px);
       object-fit: contain;
       flex: none;
-      filter: drop-shadow(0 1px 4px rgba(0, 0, 0, 0.9));
+      filter: drop-shadow(0 0 2px #000) drop-shadow(0 1px 4px rgba(0, 0, 0, 0.95));
     }
 
     .tdk-gift-meta {
       display: flex;
       flex-direction: column;
-      line-height: 1.05;
+      line-height: 1.0;
     }
     .tdk-gift-val {
-      font-size: clamp(9.5px, 1.9vw, 13.5px);
+      font-size: clamp(9.5px, 1.85vw, 13.5px);
       font-weight: 900;
       letter-spacing: 0.01em;
       white-space: nowrap;
-      text-shadow: -1.2px -1.2px 0 #000, 1.2px -1.2px 0 #000, -1.2px 1.2px 0 #000, 1.2px 1.2px 0 #000;
+      color: #ffffff;
+      text-shadow:
+        -1.5px -1.5px 0 #000,
+         1.5px -1.5px 0 #000,
+        -1.5px  1.5px 0 #000,
+         1.5px  1.5px 0 #000,
+         0 2px 5px rgba(0, 0, 0, 0.95);
     }
     #tdk-side-left .tdk-gift-val { color: #e0f2fe; }
     #tdk-side-right .tdk-gift-val { color: #fee2e2; }
 
     .tdk-gift-win {
       display: inline-block;
-      margin-left: 3px;
-      padding: 0 3px;
+      margin: 0 3px;
+      padding: 0 3.5px;
       border-radius: 4px;
-      font-size: 0.8em;
+      font-size: 0.78em;
       font-weight: 900;
       vertical-align: middle;
+      box-shadow: 0 1px 4px rgba(0, 0, 0, 0.85);
     }
     .tdk-gift-win.up {
       background: #facc15;
@@ -125,15 +120,7 @@
       text-shadow: none;
     }
 
-    .tdk-gift-sub {
-      font-size: clamp(7.5px, 1.35vw, 10px);
-      font-weight: 800;
-      color: #fde047;
-      white-space: nowrap;
-      text-shadow: 0 1px 2px #000;
-    }
-
-    /* Bottom-Center Compact Free-Play Instruction Strip */
+    /* Bottom-Center Compact Free-Play Strip (stays safely inside center 60%) */
     #tdk-free-bar {
       position: absolute;
       bottom: 4px;
@@ -141,14 +128,14 @@
       transform: translateX(-50%);
       display: inline-flex;
       align-items: center;
-      gap: 6px;
-      padding: 2px 10px;
+      gap: 5px;
+      padding: 1.5px 9px;
       border-radius: 999px;
-      background: rgba(8, 10, 18, 0.76);
+      background: rgba(8, 10, 18, 0.72);
       border: 1px solid rgba(250, 204, 21, 0.45);
-      box-shadow: 0 2px 10px rgba(0, 0, 0, 0.72);
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.75);
       white-space: nowrap;
-      font-size: clamp(8.5px, 1.6vw, 12px);
+      font-size: clamp(8px, 1.45vw, 11px);
       font-weight: 900;
       text-shadow: 0 1px 3px #000;
     }
@@ -214,7 +201,7 @@
     }
     #tdk-summary.show { opacity: 1; }
     .tdk-sum-card {
-      width: min(88vw, 620px);
+      width: min(82vw, 560px);
       background: linear-gradient(180deg, rgba(72, 14, 16, 0.96), rgba(26, 5, 9, 0.98));
       border: 2.5px solid #facc15;
       border-radius: 16px;
@@ -223,7 +210,7 @@
       color: #fffbeb;
     }
     .tdk-sum-title {
-      text-align: center; font-size: 18px; font-weight: 900; color: #fde047;
+      text-align: center; font-size: 17px; font-weight: 900; color: #fde047;
       margin-bottom: 10px; text-shadow: 0 2px 6px #000;
     }
     .tdk-sum-cols { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
@@ -245,18 +232,18 @@
   root.innerHTML = `
     <div id="tdk-alert"></div>
     <div id="tdk-side-left" class="tdk-side">
-      <div class="tdk-side-hdr up">➔ UP · NGỘ KHÔNG</div>
+      <div class="tdk-side-hdr up">➔ UP</div>
       <div id="tdk-gifts-up"></div>
     </div>
     <div id="tdk-side-right" class="tdk-side">
-      <div class="tdk-side-hdr dn">PHẬT TỔ · DOWN ⬅</div>
+      <div class="tdk-side-hdr dn">DOWN ⬅</div>
       <div id="tdk-gifts-dn"></div>
     </div>
     <div id="tdk-free-bar">
       <span class="tdk-fb-up">1 = NGỘ KHÔNG (↑)</span>
       <span class="tdk-fb-mid">•</span>
       <span class="tdk-fb-dn">2 = PHẬT TỔ (↓)</span>
-      <span class="tdk-fb-mid">• TIM / SHARE ↑ • FL ↓</span>
+      <span class="tdk-fb-mid">• TIM/SHARE ↑ • FL ↓</span>
     </div>
     <div id="tdk-summary"></div>
   `;
@@ -274,39 +261,39 @@
     return cat ? cat[3] : '';
   }
 
-  // Matches DEFAULT_PK_CONFIG (v2) 100% — every single gift triggers the exact displayed distance & win bonus!
+  // Ultra-clean 1-line values matching DEFAULT_PK_CONFIG (v2) 100% — phone-safe & crystal clear!
   const UP_GIFTS = [
-    { giftId: '5269',  val: '+6.000m',     sub: 'TikTok · 1 xu',     win: '' },
-    { giftId: '5487',  val: '+30.000m',    sub: 'Tim Ngón · 5 xu',   win: '' },
-    { giftId: '8913',  val: '+60.000m',    sub: 'Rosa · 10 xu',      win: '' },
-    { giftId: '5658',  val: '+150.000m',   sub: 'Nước Hoa · 20 xu',  win: '' },
-    { giftId: '5660',  val: '+300.000m',   sub: 'Tim Tay · 100 xu',  win: '+1W' },
-    { giftId: '11046', val: '+1.000.000m', sub: 'Galaxy · 1000 xu',  win: '+5W' },
+    { giftId: '5269',  val: '+6K',   win: '' },
+    { giftId: '5487',  val: '+30K',  win: '' },
+    { giftId: '8913',  val: '+60K',  win: '' },
+    { giftId: '5658',  val: '+150K', win: '' },
+    { giftId: '5660',  val: '+300K', win: '+1W' },
+    { giftId: '11046', val: '+1M',   win: '+5W' },
   ];
 
   const DN_GIFTS = [
-    { giftId: '5655', val: '-6.000m',     sub: 'Hoa Hồng · 1 xu',   win: '' },
-    { giftId: '7412', val: '-30.000m',    sub: 'Kem · 5 xu',        win: '' },
-    { giftId: '8825', val: '-60.000m',    sub: 'Heo · 10 xu',       win: '' },
-    { giftId: '5879', val: '-150.000m',   sub: 'Donut · 30 xu',     win: '' },
-    { giftId: '6427', val: '-300.000m',   sub: 'Mũ Râu · 99 xu',    win: '-1W' },
-    { giftId: '7168', val: '-1.000.000m', sub: 'Súng Tiền · 500 xu',win: '-5W' },
+    { giftId: '5655', val: '-6K',   win: '' },
+    { giftId: '7412', val: '-30K',  win: '' },
+    { giftId: '8825', val: '-60K',  win: '' },
+    { giftId: '5879', val: '-150K', win: '' },
+    { giftId: '6427', val: '-300K', win: '-1W' },
+    { giftId: '7168', val: '-1M',   win: '-5W' },
   ];
 
   function renderSide(container, list, dir) {
     container.style.display = 'flex';
     container.style.flexDirection = 'column';
-    container.style.gap = 'clamp(2px, 0.55vh, 4px)';
+    container.style.gap = 'clamp(2px, 0.7vh, 5px)';
     container.innerHTML = list.map((g) => {
       const ico = giftIconUrl(g.giftId);
       const winBadge = g.win ? `<span class="tdk-gift-win ${dir}">${esc(g.win)}</span>` : '';
+      const txt = dir === 'up'
+        ? `<span class="tdk-gift-val">${esc(g.val)}${winBadge}</span>`
+        : `<span class="tdk-gift-val">${winBadge}${esc(g.val)}</span>`;
       return `
         <div class="tdk-gift-row">
           ${ico ? `<img class="tdk-gift-ico" src="${esc(ico)}" alt="" referrerpolicy="no-referrer">` : ''}
-          <div class="tdk-gift-meta">
-            <span class="tdk-gift-val">${esc(g.val)}${winBadge}</span>
-            <span class="tdk-gift-sub">${esc(g.sub)}</span>
-          </div>
+          <div class="tdk-gift-meta">${txt}</div>
         </div>`;
     }).join('');
   }
