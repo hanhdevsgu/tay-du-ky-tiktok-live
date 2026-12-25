@@ -351,6 +351,11 @@ function eventMsgId(d = {}) {
 async function connectTikTok(rawUsername) {
   const username = String(rawUsername || '').trim().replace(/^@/, '');
   if (!username) throw new Error('Thiếu TikTok username');
+  if (liveState.reconnectTimer) {
+    clearTimeout(liveState.reconnectTimer);
+    liveState.reconnectTimer = null;
+  }
+  liveState.manualDisconnect = false;
   if (liveState.conn) {
     try { liveState.conn.disconnect(); } catch (_) {}
     liveState.conn = null;
@@ -361,113 +366,148 @@ async function connectTikTok(rawUsername) {
   notifyLiveStatus();
 
   const TikTokConn = await getTikTokConnClass();
-  const conn = new TikTokConn(username, {
-    processInitialData: false,
-    enableExtendedGiftInfo: true,
-    enableWebsocketUpgrade: false, // Bypass TikTok DEVICE_BLOCKED on WebSocket!
-    requestPollingIntervalMs: 1000,
-    fetchRoomInfoOnConnect: true,
-  });
-  liveState.conn = conn;
+  const MAX_TRIES = 5;
+  let lastErr = null;
 
-  conn.on('member', (d) => {
-    dispatchEvent('member', { id: eventMsgId(d), user: normUser(d) });
-  });
-  conn.on('chat', (d) => {
-    // tiktok-live-connector v2.6.0 uses d.content (v1 used d.comment)
-    const text = String(d.comment ?? d.content ?? d.text ?? '');
-    if (isToxicText(text)) {
-      console.log('[filter] blocked toxic chat');
-      return;
-    }
-    const user = normUser(d);
-    recordInteraction(user, 5);
-    dispatchEvent('chat', { id: eventMsgId(d), text, comment: text, user });
-  });
-  conn.on('like', (d) => {
-    // tiktok-live-connector v2.6.0 uses d.count / d.total (v1 used d.likeCount / d.totalLikeCount)
-    const cnt = Number(d.count ?? d.likeCount ?? 1) || 1;
-    const tot = Number(d.total ?? d.totalLikeCount ?? 0) || 0;
-    const user = normUser(d);
-    recordInteraction(user, cnt);
-    dispatchEvent('like', {
-      id: eventMsgId(d),
-      count: cnt,
-      totalLikes: tot,
-      user,
+  const bindConnEvents = (conn) => {
+    conn.on('member', (d) => {
+      dispatchEvent('member', { id: eventMsgId(d), user: normUser(d) });
     });
-  });
-  conn.on('gift', (d) => {
-    const giftType = (d.giftDetails && d.giftDetails.giftType) ?? (d.extendedGiftInfo && d.extendedGiftInfo.type) ?? (d.gift && d.gift.type) ?? d.giftType;
-    if (giftType === 1 && !d.repeatEnd) return;
-    const count = Number(d.repeatCount || d.comboCount || 1);
-    const giftId = String(d.giftId || (d.giftDetails && d.giftDetails.id) || (d.extendedGiftInfo && d.extendedGiftInfo.id) || '');
-    const giftName = String((d.giftDetails && d.giftDetails.giftName) || (d.extendedGiftInfo && d.extendedGiftInfo.name) || (d.gift && d.gift.name) || d.giftName || 'Gift');
-    const diamondCount = Number((d.giftDetails && d.giftDetails.diamondCount) ?? (d.extendedGiftInfo && d.extendedGiftInfo.diamond_count) ?? (d.gift && d.gift.diamondCount) ?? d.diamondCount ?? 0);
-    const giftImage = String(
-      (d.giftDetails && d.giftDetails.giftImage && d.giftDetails.giftImage.url && d.giftDetails.giftImage.url[0]) ||
-      (d.extendedGiftInfo && d.extendedGiftInfo.icon && d.extendedGiftInfo.icon.url_list && d.extendedGiftInfo.icon.url_list[0]) ||
-      d.giftPictureUrl ||
-      ''
-    );
-    const user = normUser(d);
-    recordInteraction(user, Math.max(10, diamondCount * count));
-    dispatchEvent('gift', {
-      id: eventMsgId(d),
-      giftId,
-      giftName,
-      giftImage,
-      count,
-      totalDiamonds: diamondCount * count,
-      user,
+    conn.on('chat', (d) => {
+      const text = String(d.comment ?? d.content ?? d.text ?? '');
+      if (isToxicText(text)) {
+        console.log('[filter] blocked toxic chat');
+        return;
+      }
+      const user = normUser(d);
+      recordInteraction(user, 5);
+      dispatchEvent('chat', { id: eventMsgId(d), text, comment: text, user });
     });
-  });
-  conn.on('follow', (d) => {
-    const user = normUser(d);
-    recordInteraction(user, 15);
-    dispatchEvent('follow', { id: eventMsgId(d), user });
-  });
-  conn.on('share', (d) => {
-    const user = normUser(d);
-    recordInteraction(user, 15);
-    dispatchEvent('share', { id: eventMsgId(d), user });
-  });
-  conn.on('social', (d) => {
-    const key = String(d?.common?.displayText?.key || '').toLowerCase();
-    const act = Number(d?.actionType || 0);
-    const user = normUser(d);
-    if (act === 1 || key.includes('follow')) {
+    conn.on('like', (d) => {
+      const cnt = Number(d.count ?? d.likeCount ?? 1) || 1;
+      const tot = Number(d.total ?? d.totalLikeCount ?? 0) || 0;
+      const user = normUser(d);
+      recordInteraction(user, cnt);
+      dispatchEvent('like', {
+        id: eventMsgId(d),
+        count: cnt,
+        totalLikes: tot,
+        user,
+      });
+    });
+    conn.on('gift', (d) => {
+      const giftType = (d.giftDetails && d.giftDetails.giftType) ?? (d.extendedGiftInfo && d.extendedGiftInfo.type) ?? (d.gift && d.gift.type) ?? d.giftType;
+      if (giftType === 1 && !d.repeatEnd) return;
+      const count = Number(d.repeatCount || d.comboCount || 1);
+      const giftId = String(d.giftId || (d.giftDetails && d.giftDetails.id) || (d.extendedGiftInfo && d.extendedGiftInfo.id) || '');
+      const giftName = String((d.giftDetails && d.giftDetails.giftName) || (d.extendedGiftInfo && d.extendedGiftInfo.name) || (d.gift && d.gift.name) || d.giftName || 'Gift');
+      const diamondCount = Number((d.giftDetails && d.giftDetails.diamondCount) ?? (d.extendedGiftInfo && d.extendedGiftInfo.diamond_count) ?? (d.gift && d.gift.diamondCount) ?? d.diamondCount ?? 0);
+      const giftImage = String(
+        (d.giftDetails && d.giftDetails.giftImage && d.giftDetails.giftImage.url && d.giftDetails.giftImage.url[0]) ||
+        (d.extendedGiftInfo && d.extendedGiftInfo.icon && d.extendedGiftInfo.icon.url_list && d.extendedGiftInfo.icon.url_list[0]) ||
+        d.giftPictureUrl ||
+        ''
+      );
+      const user = normUser(d);
+      recordInteraction(user, Math.max(10, diamondCount * count));
+      dispatchEvent('gift', {
+        id: eventMsgId(d),
+        giftId,
+        giftName,
+        giftImage,
+        count,
+        totalDiamonds: diamondCount * count,
+        user,
+      });
+    });
+    conn.on('follow', (d) => {
+      const user = normUser(d);
       recordInteraction(user, 15);
       dispatchEvent('follow', { id: eventMsgId(d), user });
-    } else if (act === 3 || key.includes('share')) {
+    });
+    conn.on('share', (d) => {
+      const user = normUser(d);
       recordInteraction(user, 15);
       dispatchEvent('share', { id: eventMsgId(d), user });
-    }
-  });
-  conn.on('streamEnd', () => {
-    liveState.connected = false;
-    liveState.error = 'Phiên LIVE đã kết thúc';
-    notifyLiveStatus();
-    console.log('[tiktok] stream ended');
-  });
-  conn.on('disconnected', () => {
-    liveState.connected = false;
-    notifyLiveStatus();
-    console.log('[tiktok] disconnected');
-  });
-  conn.on('error', (err) => {
-    console.error('[tiktok] error:', err && err.message ? err.message : err);
-  });
+    });
+    conn.on('social', (d) => {
+      const key = String(d?.common?.displayText?.key || '').toLowerCase();
+      const act = Number(d?.actionType || 0);
+      const user = normUser(d);
+      if (act === 1 || key.includes('follow')) {
+        recordInteraction(user, 15);
+        dispatchEvent('follow', { id: eventMsgId(d), user });
+      } else if (act === 3 || key.includes('share')) {
+        recordInteraction(user, 15);
+        dispatchEvent('share', { id: eventMsgId(d), user });
+      }
+    });
+    conn.on('streamEnd', () => {
+      liveState.manualDisconnect = true;
+      liveState.connected = false;
+      liveState.error = 'Phiên LIVE đã kết thúc';
+      notifyLiveStatus();
+      console.log('[tiktok] stream ended');
+    });
+    conn.on('disconnected', () => {
+      if (liveState.conn !== conn) return;
+      liveState.connected = false;
+      notifyLiveStatus();
+      console.log('[tiktok] disconnected');
+      if (!liveState.manualDisconnect && liveState.username) {
+        liveState.reconnectTimer = setTimeout(() => {
+          if (!liveState.manualDisconnect && !liveState.connected && liveState.username) {
+            console.log(`[tiktok] auto-reconnecting to @${liveState.username}...`);
+            connectTikTok(liveState.username).catch((e) => {
+              console.error('[tiktok] auto-reconnect failed:', e && e.message ? e.message : e);
+            });
+          }
+        }, 3000);
+      }
+    });
+    conn.on('error', (err) => {
+      console.error('[tiktok] error:', err && err.message ? err.message : err);
+    });
+  };
 
-  await conn.connect();
-  liveState.connected = true;
-  liveState.error = '';
-  notifyLiveStatus();
-  console.log(`[tiktok] connected to @${username}`);
-  return { ok: true, username };
+  for (let attempt = 1; attempt <= MAX_TRIES; attempt++) {
+    const conn = new TikTokConn(username, {
+      processInitialData: false,
+      enableExtendedGiftInfo: attempt === 1,
+      fetchRoomInfoOnConnect: true,
+    });
+    liveState.conn = conn;
+    bindConnEvents(conn);
+    try {
+      await conn.connect();
+      liveState.connected = true;
+      liveState.error = '';
+      notifyLiveStatus();
+      console.log(`[tiktok] connected to @${username} (attempt ${attempt})`);
+      return { ok: true, username, attempt };
+    } catch (err) {
+      lastErr = err;
+      const msg = String(err && err.message ? err.message : err);
+      console.warn(`[tiktok] attempt ${attempt}/${MAX_TRIES} failed:`, msg);
+      try { conn.disconnect(); } catch (_) {}
+      if (liveState.conn === conn) liveState.conn = null;
+      const isRetryable = /DEVICE_BLOCKED|WebSocket|Timed out|ECONNRESET|ETIMEDOUT|502|504|429|fetch/i.test(msg);
+      const isOffline = /isn't online|not live|offline|ended|User not found/i.test(msg);
+      if (isOffline || !isRetryable || attempt === MAX_TRIES) {
+        throw err;
+      }
+      await new Promise((r) => setTimeout(r, 900 * attempt));
+    }
+  }
+  throw lastErr || new Error('Không kết nối được TikTok LIVE');
 }
 
 function disconnectTikTok() {
+  liveState.manualDisconnect = true;
+  if (liveState.reconnectTimer) {
+    clearTimeout(liveState.reconnectTimer);
+    liveState.reconnectTimer = null;
+  }
   if (liveState.conn) {
     try { liveState.conn.disconnect(); } catch (_) {}
     liveState.conn = null;
