@@ -1,0 +1,71 @@
+#settings {
+  background: radial-gradient(ellipse at 50% 45%, #25191573, #100a13b8);
+}
+
+#settings #settingsForm {
+  box-sizing: border-box;
+  width: min(510px, calc(100vw - 28px));
+  max-height: calc(100dvh - 22px);
+  padding: clamp(17px, 3.2vw, 28px);
+  border: 1px solid #ac7445;
+  border-radius: 14px;
+  color: #f6e8d6;
+  background:
+    linear-gradient(170deg, #2115164d 4%, #211516bb 43%, #27161773),
+    #2a1718 url("settings-lacquer.jpg") center / cover no-repeat;
+  box-shadow: inset 0 0 0 4px #181019a9, inset 0 0 0 5px #ad704137,
+    0 21px 65px #10090fbd;
+  scrollbar-color: #a46b42 #2c1b1f;
+}
+
+#settings h2 {
+  width: max-content;
+  margin: 0 0 16px;
+  padding: 0 0 9px;
+  color: #f9d58e;
+  border-bottom: 1px solid #c7915a91;
+  font: bold clamp(22px, 5vw, 28px) JourneySerif, Arial, sans-serif;
+  text-shadow: 0 2px 8px #140e17;
+}
+
+#settings .note { color: #ead1a6; }
+#settings .set, #settings label { color: #f6e8d6; }
+#settings .set { min-height: 34px; margin-bottom: 7px; }
+#settings .langs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+#settings .langs .opt { min-width: 0; }
+:lang(th) #settings { line-height: 1.45; }
+#settings .set > span:first-child,
+#settings .vol output,
+#settings .num i { color: #e6cfb5; }
+#settings .opt, #settings .num input {
+  color: #fff5e6;
+  border-color: #9c684b98;
+  background: #1a121ac7;
+}
+#settings .opt:has(input:checked) {
+  border-color: #dca96b;
+  background: linear-gradient(140deg, #6b352d, #3e232b);
+}
+#settings .set input[type=checkbox], #settings input[type=range] { accent-color: #e5ae62; }
+#settings input[type=range] { width: 100%; }
+#settings .opt:has(input:focus-visible), #settings .num input:focus-visible {
+  outline-color: #ffdc96;
+}
+#settings .row { flex-wrap: wrap; }
+#settings .row button {
+  color: #f6e0c4;
+  border: 1px solid #9c684b98;
+  background: linear-gradient(#563035, #35212a);
+}
+#settings .row button:hover { background: linear-gradient(#723c38, #482932); }
+#settings .row button[type=submit] {
+  border-color: #f6d19a;
+  color: #331e1e;
+  background: linear-gradient(#ffe0aa, #db9e5c);
+}
+
+@media (max-width: 420px) {
+  #settings .set { gap: 10px; }
+  #settings .set > span:first-child { width: 91px; }
+  #settings .row button { padding-inline: 11px; }
+}

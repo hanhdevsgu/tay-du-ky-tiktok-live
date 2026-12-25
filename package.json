@@ -1,0 +1,48 @@
+{
+  "name": "tay-du-ky-online-server",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Self-hosted Tây Du Ký Online desktop app with direct TikTok LIVE connection",
+  "main": "electron-main.js",
+  "scripts": {
+    "start": "node server.js",
+    "desktop": "electron .",
+    "build:exe": "electron-builder --win portable"
+  },
+  "build": {
+    "appId": "com.local.taydukyonline",
+    "productName": "TayDuKyOnline",
+    "directories": {
+      "output": "dist"
+    },
+    "win": {
+      "target": "portable",
+      "signAndEditExecutable": false
+    },
+    "files": [
+      "**/*",
+      "!dist/**",
+      "!dist-fix/**",
+      "!dist-release/**",
+      "!data/**",
+      "!bin/**",
+      "!*.zip"
+    ],
+    "extraResources": [
+      {
+        "from": "bin",
+        "to": "bin",
+        "filter": ["**/*"]
+      }
+    ]
+  },
+  "dependencies": {
+    "msedge-tts": "^2.1.1",
+    "tiktok-live-connector": "^2.6.0",
+    "ws": "^8.18.0"
+  },
+  "devDependencies": {
+    "electron": "^33.2.0",
+    "electron-builder": "^25.1.8"
+  }
+}

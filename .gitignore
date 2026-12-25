@@ -1,0 +1,10 @@
+node_modules/
+dist/
+dist-fix/
+dist-release/
+data/
+bin/
+*.zip
+*.log
+.DS_Store
+Thumbs.db

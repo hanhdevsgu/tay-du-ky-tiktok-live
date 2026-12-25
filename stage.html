@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Tây Du Ký Online · LIVE 9:16</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: #000000;
+      display: flex;
+      flex-direction: column;
+    }
+    /* Top space for webcam overlay in TikTok LIVE Studio */
+    .top-zone {
+      flex: 0 0 19%;
+      background: #000000;
+    }
+    /* Center 16:9 Game Stage (exact wide Ngộ Không vs Phật Tổ view) */
+    .game-zone {
+      width: 100%;
+      aspect-ratio: 16 / 9;
+      flex: none;
+      background: #0a0e14;
+      position: relative;
+    }
+    .game-zone iframe {
+      width: 100%;
+      height: 100%;
+      border: 0;
+      display: block;
+    }
+    /* Bottom zone: TOP TAP TIM | TOP DONATE aligned cleanly to bottom-right */
+    .bottom-zone {
+      flex: 1 1 auto;
+      width: 100%;
+      background: #000000;
+      position: relative;
+      overflow: hidden;
+    }
+    .bottom-zone iframe {
+      width: 100%;
+      height: 100%;
+      border: 0;
+      display: block;
+    }
+  </style>
+</head>
+<body>
+  <div class="top-zone"></div>
+  <div class="game-zone">
+    <iframe src="/" allow="autoplay" title="Tây Du Ký Online"></iframe>
+  </div>
+  <div class="bottom-zone">
+    <iframe src="/top-board.html" title="TOP TAP TIM | TOP DONATE"></iframe>
+  </div>
+</body>
+</html>

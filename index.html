@@ -1,0 +1,735 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+<title>Tây Du Ký Online</title>
+<style>
+  html,body{margin:0;height:100%;background:#0a0e14;overflow:hidden;
+    font-family:system-ui,-apple-system,Segoe UI,sans-serif;
+    display:flex;align-items:center;justify-content:center;}
+  [hidden]{display:none !important;}
+  /* the canvas covers the whole window, whatever its shape (game.js fit()) */
+  #wrap{position:relative;}
+  canvas{image-rendering:auto;touch-action:none;display:block;}
+  #gear,#home{position:absolute;right:14px;bottom:14px;width:46px;height:46px;
+    border:0;border-radius:50%;background:rgba(0,0,0,.55);color:#e8eef5;
+    font-size:26px;line-height:46px;padding:0;cursor:pointer;}
+  #home{right:70px;}
+  #gear:hover,#home:hover{background:rgba(0,0,0,.75);}
+  .modal{position:fixed;inset:0;z-index:10;background:rgba(4,8,14,.6);
+    display:flex;align-items:center;justify-content:center;}
+  #login{z-index:20;background:rgba(4,8,14,.82);}
+  .modal form{background:#141c27;color:#e8eef5;padding:22px 24px;
+    border-radius:14px;width:300px;box-shadow:0 18px 60px rgba(0,0,0,.6);
+    max-height:calc(100vh - 24px);overflow-y:auto;}
+  @media (max-height: 450px) {
+    .modal form { padding: 10px 14px !important; max-height: calc(100vh - 10px) !important; }
+    .modal h2 { margin-bottom: 8px !important; font-size: 16px !important; }
+  }
+  #quickStartBtn {
+    position: sticky; top: 0; z-index: 5; width: 100%; margin-bottom: 10px;
+    padding: 8px 12px; border: 0; border-radius: 8px; cursor: pointer;
+    background: linear-gradient(90deg, #22c55e, #16a34a); color: #ffffff;
+    font-size: 14px; font-weight: 900; letter-spacing: 0.04em;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.45);
+  }
+  .modal h2{margin:0 0 16px;font-size:20px;color:#8ef04a;}
+  .modal label{display:block;font-size:14px;color:#b9c9d8;margin-bottom:6px;}
+  .modal input:is([type=number],[type=email]){width:100%;box-sizing:border-box;font-size:22px;padding:8px 10px;
+    border-radius:8px;border:1px solid #33465a;background:#0b1119;color:#fff;}
+  .modal input:is([type=number],[type=email]):focus{outline:2px solid #8ef04a;outline-offset:1px;}
+  #login input[type=email]{font-size:18px;}
+  .modal button:disabled{opacity:.55;cursor:default;}
+  #loginMsg{min-height:1.3em;}
+  /* the sign-in: as tall as what is in it, the title and the language
+     picker on one line over the email; the settings panel behind it is out
+     of sight while it is up */
+  #login form{box-sizing:border-box;width:min(400px,calc(100vw - 32px));
+    max-height:calc(100vh - 64px);padding:24px 28px;}
+  #login .head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0 0 20px;}
+  #login h2{margin:0;white-space:nowrap;}
+  #login .head select{width:auto;flex:0 1 auto;min-width:0;font-size:14px;padding-top:6px;padding-bottom:6px;}
+  #login .row{margin-top:4px;}
+  #login input[type=email]{direction:ltr;}
+  body:has(#login:not([hidden])) #settings{visibility:hidden;}
+  #loginMsg.error{color:#ff6b6b;}
+  #liveStatus{position:absolute;left:14px;bottom:14px;padding:5px 11px;border-radius:999px;
+    background:rgba(0,0,0,.55);color:#e8eef5;font-size:13px;font-weight:600;pointer-events:none;}
+  #liveStatus::before{content:'\25CF';margin-right:6px;color:#93a7b8;}
+  #liveStatus[data-status=connected]::before{color:#8ef04a;}
+  #liveStatus[data-status=connecting]::before{color:#ffd23f;}
+  #liveStatus[data-status=error]::before{color:#ff4d6d;}
+  /* a top hero coming into the live (live/TopHeroes.js): popped up in the middle
+     of the screen (the user's ask, 2026-12-12; at first it slid in on the left,
+     under the stats), in the canvas's own scale (--u: one of its px on the screen),
+     at first gold / silver / bronze for the top 3, violet for the rest of the top
+     10, then only the top 6, each in their hero's colours (now gold and red, below).
+     Made over the same day ("làm nó đẹp hơn", with the six Journey heroes' art):
+     one of the heroes stands behind a plate (.top-hero, champion-*.png), the rank
+     on a ribbon over the plate, and #topFx under it all, a canvas the size of
+     the screen, plays the hero's effect (TopFx in live/TopHeroes.js).
+     Later the same day ("phật tổ sẽ là top 2, màu khung thiên vàng đỏ, riêng top 1
+     và 2 khung sẽ là vàng dạng 3D cục đẹp", "nhị lang thần 3, natra 4"): the
+     frame goes with the rank (data-tier), gold running to red for all of them, a
+     thick bevelled gold one for the top 1 and 2; the hero's glow and the way they
+     come in go with the hero (data-hero, champion-<id>.png's id), whatever the rank.
+     --c1..--c3 the frame's metal (light, middle, dark), --bg1/--bg2 the plate,
+     --glow the plate's, --rim/--aura the hero's */
+  #topFx{position:absolute;inset:0;width:100%;height:100%;z-index:11;pointer-events:none;}
+  #topIn{--u:1px;position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);z-index:12;pointer-events:none;}
+  #topIn .top-card{--c1:#ffeaa6;--c2:#ffb52e;--c3:#b8260f;--ink:#3a0904;--bg1:#5e120b;--bg2:#210504;--glow:rgba(255,110,30,.55);
+    --rim:#fff6c2;--aura:rgba(255,186,40,.62);
+    position:relative;display:flex;flex-direction:column;align-items:center;}
+  #topIn .top-card:is([data-tier="1"],[data-tier="2"]){--c1:#fff6cc;--c2:#ffc93a;--c3:#b0640a;--ink:#4a1802;--bg1:#6a130b;--bg2:#230404;
+    --glow:rgba(255,190,50,.65);}
+  /* each hero's glow: 0 Dương Tiễn, 1 Tôn Ngộ Không, 2 Phật Tổ, 3 Ngưu Ma Vương, 4 Long Vương, 5 Na Tra */
+  #topIn .top-card[data-hero="0"]{--rim:#ffffff;--aura:rgba(120,190,255,.6);}
+  #topIn .top-card[data-hero="2"]{--rim:#fffbe8;--aura:rgba(255,222,130,.62);}
+  #topIn .top-card[data-hero="3"]{--rim:#ffd6c2;--aura:rgba(255,70,30,.55);}
+  #topIn .top-card[data-hero="4"]{--rim:#e0fffb;--aura:rgba(60,230,215,.55);}
+  #topIn .top-card[data-hero="5"]{--rim:#ffe2c4;--aura:rgba(255,120,40,.55);}
+  #topIn .top-card.out{animation:topOut .45s ease-in both;}
+  /* the hero: comes in (each hero their own way), then floats; its glow painted once (the filter on the img, which does not move) */
+  #topIn .top-hero{position:relative;width:calc(var(--u)*186);height:calc(var(--u)*186);margin-bottom:calc(var(--u)*-66);
+    animation:topHeroUp .7s cubic-bezier(.2,1.3,.4,1) both;}
+  #topIn .top-card[data-hero="1"] .top-hero{animation:topHeroSlam .55s cubic-bezier(.5,0,.6,1.35) both;}
+  #topIn .top-card[data-hero="0"] .top-hero{animation:topHeroDrop .5s cubic-bezier(.3,1.5,.5,1) both;}
+  #topIn .top-card[data-hero="5"] .top-hero{animation:topHeroDash .5s cubic-bezier(.2,1.1,.4,1) both;}
+  #topIn .top-card[data-hero="2"] .top-hero{animation:topHeroDescend .9s cubic-bezier(.2,.8,.3,1) both;}
+  #topIn .top-card[data-hero="3"] .top-hero{animation:topHeroStomp .5s cubic-bezier(.55,0,.6,1) both;}
+  #topIn .top-hero::before{content:'';position:absolute;inset:calc(var(--u)*-30);border-radius:50%;
+    background:radial-gradient(closest-side,var(--aura),transparent);}
+  #topIn .top-float{position:absolute;inset:0;animation:topFloat 2.2s .7s ease-in-out infinite alternate;}
+  #topIn .top-hero img{display:block;width:100%;height:100%;
+    filter:drop-shadow(0 0 calc(var(--u)*2.5) var(--rim)) drop-shadow(0 0 calc(var(--u)*10) var(--aura));}
+  /* the plate: the avatar, the name and "has joined"; a diamond at each end */
+  #topIn .top-plate{position:relative;box-sizing:border-box;min-width:calc(var(--u)*250);display:flex;align-items:center;gap:calc(var(--u)*12);
+    padding:calc(var(--u)*17) calc(var(--u)*26) calc(var(--u)*11) calc(var(--u)*12);border-radius:calc(var(--u)*16);
+    border:calc(var(--u)*2.5) solid transparent;
+    background:radial-gradient(90% 120% at 50% 0%,rgba(255,255,255,.16),transparent 60%) padding-box,
+      linear-gradient(180deg,var(--bg1),var(--bg2)) padding-box,
+      linear-gradient(90deg,var(--c3),var(--c1) 28%,var(--c2) 50%,var(--c1) 72%,var(--c3)) border-box;
+    box-shadow:0 0 calc(var(--u)*20) var(--glow),0 calc(var(--u)*6) calc(var(--u)*16) rgba(0,0,0,.55),
+      inset 0 0 0 calc(var(--u)*1) rgba(255,255,255,.1),inset 0 calc(var(--u)*-10) calc(var(--u)*18) rgba(0,0,0,.45);
+    animation:topPop .5s .12s cubic-bezier(.2,1.4,.4,1) both;}
+  #topIn .top-plate::before,#topIn .top-plate::after{content:'';position:absolute;top:50%;width:calc(var(--u)*13);height:calc(var(--u)*13);
+    background:linear-gradient(135deg,var(--c1),var(--c2) 50%,var(--c3));border:calc(var(--u)*1.5) solid var(--bg2);
+    transform:translateY(-50%) rotate(45deg);box-shadow:0 0 calc(var(--u)*8) var(--glow);}
+  #topIn .top-plate::before{left:calc(var(--u)*-9);}
+  #topIn .top-plate::after{right:calc(var(--u)*-9);}
+  /* one gleam across it, once (moved, not repainted) */
+  #topIn .top-shine{position:absolute;inset:0;border-radius:inherit;overflow:hidden;}
+  #topIn .top-shine::before{content:'';position:absolute;top:0;bottom:0;left:-45%;width:40%;
+    background:linear-gradient(100deg,transparent,rgba(255,255,255,.32),transparent);animation:topShine 1s .65s ease-out both;}
+  /* the rank, on a ribbon over the plate's top edge */
+  #topIn .top-tag{position:absolute;left:50%;top:0;z-index:1;display:flex;align-items:center;gap:calc(var(--u)*7);
+    padding:calc(var(--u)*3.5) calc(var(--u)*18);white-space:nowrap;
+    background:linear-gradient(180deg,var(--c1),var(--c2) 52%,var(--c3));color:var(--ink);
+    font-size:calc(var(--u)*12.5);font-weight:900;letter-spacing:.07em;line-height:1.15;
+    clip-path:polygon(0 0,100% 0,calc(100% - var(--u)*9) 50%,100% 100%,0 100%,calc(var(--u)*9) 50%);
+    transform:translate(-50%,-58%);animation:topTagIn .45s .3s cubic-bezier(.2,1.5,.4,1) both;}
+  #topIn .top-pow{font-style:normal;font-weight:800;letter-spacing:0;opacity:.78;}
+  /* the viewer's face: a ring of the tier's metal turning round it, the crown on top */
+  #topIn .top-face{position:relative;flex:none;width:calc(var(--u)*58);height:calc(var(--u)*58);}
+  #topIn .top-face::before{content:'';position:absolute;inset:calc(var(--u)*-3.5);border-radius:50%;
+    background:conic-gradient(var(--c1),var(--c3),var(--c2),var(--c1),var(--c3),var(--c2),var(--c1));
+    box-shadow:0 0 calc(var(--u)*10) var(--glow);animation:topSpin 2.6s linear infinite;}
+  #topIn .top-av{position:relative;display:grid;place-items:center;box-sizing:border-box;width:100%;height:100%;border-radius:50%;overflow:hidden;
+    border:calc(var(--u)*2.5) solid var(--bg2);background:var(--bg1);color:#fff;font-weight:800;font-size:calc(var(--u)*25);}
+  #topIn .top-av img{display:block;width:100%;height:100%;object-fit:cover;}
+  #topIn .top-crown{position:absolute;left:50%;top:calc(var(--u)*-21);width:calc(var(--u)*32);
+    transform:translateX(-50%) rotate(-12deg);filter:drop-shadow(0 calc(var(--u)*1.5) calc(var(--u)*1.5) rgba(0,0,0,.6));}
+  #topIn .top-crown svg{display:block;width:100%;stroke:var(--c3);stroke-width:3;stroke-linejoin:round;}
+  #topIn .top-text{display:flex;flex-direction:column;align-items:flex-start;gap:calc(var(--u)*3);min-width:0;}
+  #topIn .top-name{max-width:calc(var(--u)*220);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
+    color:#fff;font-size:calc(var(--u)*21);font-weight:900;line-height:1.2;
+    text-shadow:0 0 calc(var(--u)*9) var(--glow),0 calc(var(--u)*1.5) calc(var(--u)*2.5) rgba(0,0,0,.8);}
+  #topIn .top-in{color:var(--c1);font-size:calc(var(--u)*11.5);font-weight:800;letter-spacing:.08em;line-height:1.15;
+    text-transform:uppercase;text-shadow:0 calc(var(--u)*1) calc(var(--u)*2) rgba(0,0,0,.7);}
+  /* the top 1 and 2: a thick gold frame, lit from above (its top bright, its foot
+     in shade, each edge bevelled), outlined dark, stood up on a lip of its own
+     thickness under it; the plate sunk in it. The ribbon, the end jewels and the
+     ring round the face in the same gold */
+  #topIn .top-card:is([data-tier="1"],[data-tier="2"]) .top-plate{
+    padding:calc(var(--u)*15) calc(var(--u)*22) calc(var(--u)*9) calc(var(--u)*9);
+    border-width:calc(var(--u)*7);border-radius:calc(var(--u)*19);
+    background:
+      linear-gradient(90deg,rgba(255,250,220,.7),rgba(255,250,220,0) calc(var(--u)*3),
+        rgba(0,0,0,0) calc(100% - var(--u)*3),rgba(110,50,0,.45)) border-box,
+      radial-gradient(90% 120% at 50% 0%,rgba(255,210,140,.2),transparent 60%) padding-box,
+      linear-gradient(180deg,var(--bg1),var(--bg2)) padding-box,
+      linear-gradient(180deg,#fffbe2 0,#ffe680 calc(var(--u)*1.6),#ffbf2c calc(var(--u)*4),#a85c06 calc(var(--u)*7),
+        #e8a01c calc(var(--u)*7),#ffdb66 40%,#f0aa22 60%,#c27610 calc(100% - var(--u)*7),
+        #ffe68c calc(100% - var(--u)*7),#f2ae28 calc(100% - var(--u)*3.5),#8a4404 100%) border-box;
+    box-shadow:0 0 0 calc(var(--u)*1.6) #4e1f02,
+      0 calc(var(--u)*5) 0 calc(var(--u)*1.6) #8f4c06,0 calc(var(--u)*5) 0 calc(var(--u)*3) #3a1602,
+      0 0 calc(var(--u)*28) var(--glow),0 calc(var(--u)*12) calc(var(--u)*18) rgba(0,0,0,.6),
+      inset 0 0 0 calc(var(--u)*1.5) #4e1f02,inset 0 calc(var(--u)*4) calc(var(--u)*5) rgba(0,0,0,.6),
+      inset 0 calc(var(--u)*-10) calc(var(--u)*18) rgba(0,0,0,.45);}
+  /* the end jewels: big, cut in four faces, lit from the top */
+  #topIn .top-card:is([data-tier="1"],[data-tier="2"]) .top-plate::before,
+  #topIn .top-card:is([data-tier="1"],[data-tier="2"]) .top-plate::after{width:calc(var(--u)*19);height:calc(var(--u)*19);
+    background:conic-gradient(from 45deg,#b4660a 0 25%,#dc8e14 0 50%,#fff2ae 0 75%,#ffd04a 0);
+    border:calc(var(--u)*1.6) solid #4e1f02;
+    box-shadow:0 0 calc(var(--u)*10) var(--glow),inset 0 0 0 calc(var(--u)*1.2) rgba(255,246,200,.55);}
+  #topIn .top-card:is([data-tier="1"],[data-tier="2"]) .top-plate::before{left:calc(var(--u)*-16);}
+  #topIn .top-card:is([data-tier="1"],[data-tier="2"]) .top-plate::after{right:calc(var(--u)*-16);}
+  /* the ribbon: polished (a hard line at its middle), its edges lit and shaded, the words stamped in */
+  #topIn .top-card:is([data-tier="1"],[data-tier="2"]) .top-tag{color:#5a1802;
+    background:linear-gradient(180deg,#fffbe0 0,#ffe680 22%,#ffc232 50%,#e0960f 51%,#ffcf48 82%,#a85c06 100%);
+    border-block:calc(var(--u)*1.4) solid #4e1f02;
+    box-shadow:inset 0 calc(var(--u)*1.4) 0 rgba(255,255,255,.7),inset 0 calc(var(--u)*-1.6) 0 rgba(120,55,0,.6);
+    text-shadow:0 calc(var(--u)*1) 0 rgba(255,246,205,.8);}
+  /* the ring round the face: thicker, outlined */
+  #topIn .top-card:is([data-tier="1"],[data-tier="2"]) .top-face::before{inset:calc(var(--u)*-5);
+    background:conic-gradient(#fff6cc,#b0640a,#ffc93a,#fff6cc,#b0640a,#ffc93a,#fff6cc);
+    box-shadow:0 0 0 calc(var(--u)*1.4) #4e1f02,0 0 calc(var(--u)*12) var(--glow);}
+  @keyframes topPop{from{transform:scale(.4);opacity:0;}to{transform:none;opacity:1;}}
+  @keyframes topOut{to{transform:scale(.85);opacity:0;}}
+  @keyframes topHeroUp{from{transform:translateY(calc(var(--u)*50)) scale(.5);opacity:0;}50%{opacity:1;}to{transform:none;opacity:1;}}
+  @keyframes topHeroSlam{from{transform:scale(2.4);opacity:0;}45%{opacity:1;}to{transform:none;opacity:1;}}
+  @keyframes topHeroDrop{from{transform:translateY(calc(var(--u)*-160));opacity:0;}30%{opacity:1;}to{transform:none;opacity:1;}}
+  @keyframes topHeroDash{from{transform:translateX(calc(var(--u)*-260)) skewX(-12deg);opacity:0;}40%{opacity:1;}to{transform:none;opacity:1;}}
+  @keyframes topHeroDescend{from{transform:translateY(calc(var(--u)*-70)) scale(1.2);opacity:0;}to{transform:none;opacity:1;}}
+  @keyframes topHeroStomp{from{transform:translateY(calc(var(--u)*-220));opacity:0;}30%{opacity:1;}70%{transform:translateY(0) scale(1.06,.92);}to{transform:none;opacity:1;}}
+  @keyframes topFloat{to{transform:translateY(calc(var(--u)*-5));}}
+  @keyframes topTagIn{from{transform:translate(-50%,-160%) scale(.6);opacity:0;}to{transform:translate(-50%,-58%);opacity:1;}}
+  @keyframes topShine{to{transform:translateX(400%);}}
+  @keyframes topSpin{to{transform:rotate(1turn);}}
+  .modal fieldset{border:0;margin:0 0 18px;padding:0;}
+  .modal legend{font-size:14px;color:#b9c9d8;margin-bottom:8px;padding:0;}
+  .modal .opt{display:flex;align-items:center;gap:10px;margin:0 0 8px;padding:9px 12px;
+    border:1px solid #33465a;border-radius:8px;background:#0b1119;color:#e8eef5;
+    font-size:15px;cursor:pointer;}
+  .modal .opt:has(input:checked){border-color:#8ef04a;background:#15240f;}
+  .modal .opt input{accent-color:#8ef04a;width:18px;height:18px;margin:0;flex:none;}
+  .modal .opt small{display:block;color:#93a7b8;font-size:12px;margin-top:2px;}
+  .modal .note{font-size:13px;color:#93a7b8;margin:10px 0 18px;}
+  #pausedNote{margin-top:-6px;color:#ffd23f;}
+  #runSettings{margin:0;}
+  #runSettings:disabled{opacity:.4;}
+  .modal .vol{display:flex;align-items:center;gap:10px;margin:0 0 6px;font-size:15px;color:#e8eef5;}
+  .modal .vol span{width:72px;flex:none;}
+  .modal .vol input{flex:1;min-width:0;margin:0;accent-color:#8ef04a;cursor:pointer;}
+  .modal .vol output{width:40px;flex:none;text-align:end;color:#b9c9d8;font-variant-numeric:tabular-nums;}
+  .modal .langs{display:flex;gap:8px;}
+  .modal .langs .opt{flex:1;margin:0;}
+  /* a language picker (i18n.js fills it): a dark box, its arrow on the end side */
+  .modal select{box-sizing:border-box;width:100%;font:inherit;font-size:16px;padding:8px 34px 8px 12px;
+    border-radius:8px;border:1px solid #33465a;color:#fff;color-scheme:dark;cursor:pointer;appearance:none;
+    background:#0b1119 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%2393a7b8' stroke-width='2'/%3E%3C/svg%3E") no-repeat right 12px center;}
+  .modal select:hover{border-color:#4a6279;}
+  .modal select:focus-visible{outline:2px solid #8ef04a;outline-offset:1px;}
+  .modal[dir=rtl] select{padding:8px 12px 8px 34px;background-position:left 12px center;}
+  /* right to left (Arabic): the number fields keep their unit on the right */
+  .modal[dir=rtl] .num{direction:ltr;}
+  .modal[dir=rtl] .vol output{direction:ltr;text-align:left;}
+  .modal .row{display:flex;gap:10px;justify-content:flex-end;}
+  .modal button{font-size:15px;padding:8px 18px;border-radius:8px;border:0;cursor:pointer;
+    background:#2a3747;color:#e8eef5;}
+  .modal button[type=submit]{background:#8ef04a;color:#10200a;font-weight:bold;}
+  /* settings: one row a setting, its name on the left (wider since 2026-11-29,
+     the long names on one line and room for the map's two cards) */
+  #settings form{width:min(560px,calc(100vw - 48px));max-height:calc(100vh - 64px);padding:24px 28px;}
+  #settings h2{margin:0 0 20px;}
+  #settings .note{margin:-8px 0 16px;}
+  #settings .set{display:flex;align-items:center;gap:16px;min-height:38px;margin:0 0 10px;font-size:15px;color:#e8eef5;}
+  #settings .set > span:first-child{width:178px;flex:none;font-size:14px;color:#b9c9d8;}
+  #settings .vol output{width:64px;white-space:nowrap;}
+  #settings .set input[type=checkbox]{width:20px;height:20px;margin:0;accent-color:#8ef04a;}
+  #settings .langs,#settings .set select{flex:1;min-width:0;}
+  #settings .opt{position:relative;justify-content:center;padding:8px 10px;}
+  #settings .opt input{position:absolute;opacity:0;pointer-events:none;}
+  #settings .opt:has(input:focus-visible){outline:2px solid #8ef04a;outline-offset:1px;}
+  /* the mode and the map: two cards each, a name over what is in it; off mid-run */
+  #settings :is(.maps,.modes) .opt{flex-direction:column;gap:2px;padding:8px 10px;text-align:center;line-height:1.2;}
+  #settings :is(.maps,.modes) .opt small{margin:0;}
+  #settings :is(.maps,.modes) .opt:has(input:disabled){opacity:.4;cursor:default;}
+  /* what only the classic game has (mode.js sets data-mode) */
+  html[data-mode=journey] .classic-only{display:none !important;}
+  #settings .num{flex:1;position:relative;}
+  #settings .num input{font-size:18px;padding:7px 36px 7px 12px;}
+  #settings .num i{position:absolute;right:14px;top:50%;transform:translateY(-50%);
+    font-style:normal;color:#93a7b8;pointer-events:none;}
+  /* the teams (live/Teams.js): a card a team, its join word over its action,
+     and under them what its members power it with; all of them off with the box */
+  .modal .num input[type=text]{width:100%;box-sizing:border-box;font:inherit;border-radius:8px;
+    border:1px solid #33465a;background:#0b1119;color:#fff;}
+  .modal .num input[type=text]:focus{outline:2px solid #8ef04a;outline-offset:1px;}
+  #teamSettings{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:0 0 12px;}
+  #teamSettings:disabled{opacity:.4;}
+  #teamSettings .team-card{min-width:0;padding:10px 12px 12px;border:1px solid #33465a;border-radius:10px;background:#0e151e;}
+  #teamSettings h3{margin:0 0 8px;font-size:15px;color:#8ef04a;}
+  #teamSettings .team-card label{margin:0 0 8px;font-size:13px;}
+  #teamSettings .team-card label:last-child{margin:0;}
+  #teamSettings .team-card label .num{display:block;margin-top:4px;}
+  #teamSettings .team-card label select{margin-top:4px;font-size:15px;}
+  #teamSettings .team-card .num input{padding-inline-end:12px;}
+  #teamSettings .team-power{grid-column:1/-1;}
+  #teamSettings .team-rules{display:grid;grid-template-columns:84px 1fr;align-items:center;gap:6px 12px;font-size:14px;}
+  #teamSettings .team-rules .fixed{box-sizing:border-box;padding:7px 12px;border:1px dashed #33465a;border-radius:8px;
+    font-size:18px;color:#93a7b8;}
+  #teamSettings .team-off{margin:8px 0 0;font-size:12px;color:#93a7b8;}
+  @media (max-width:420px){#teamSettings{grid-template-columns:1fr;}}
+  html[data-mode=journey] #teamSettings .team-card{border-color:#9c684b98;background:#1a121a8c;}
+  html[data-mode=journey] #teamSettings h3{color:#f9d58e;font-family:JourneySerif,Arial,sans-serif;}
+  html[data-mode=journey] #teamSettings .team-rules .fixed{border-color:#9c684b98;color:#e6cfb5;}
+  html[data-mode=journey] #teamSettings .team-off{color:#e6cfb5;}
+  #settings .row{margin-top:22px;}
+  #settingsHome{margin-inline-end:auto;}
+  #credit{margin:18px 0 0;padding:10px 14px;border:1px solid #33465a;border-radius:8px;
+    background:#0b1119;color:#b9c9d8;font-size:13px;line-height:1.45;text-align:center;}
+  #credit b{color:#8ef04a;}
+  /* the live pack is out of points (live/LiveUI.js): over everything, the sign-in
+     too; only Continue, after a top-up, takes it away */
+  #points{z-index:30;background:rgba(16,7,4,.86);}
+  #points.ready{background:rgba(4,14,6,.86);}
+  #points .card{box-sizing:border-box;width:min(420px,calc(100vw - 32px));padding:26px 28px 24px;
+    border-radius:14px;background:#141c27;color:#e8eef5;text-align:center;
+    border:2px solid #ff8a3d;box-shadow:0 18px 60px rgba(0,0,0,.6);}
+  #points.ready .card{border-color:#8ef04a;}
+  #ptsIcon{width:56px;height:56px;margin:0 auto 12px;border-radius:50%;display:grid;place-items:center;
+    background:#ff8a3d;color:#1a0c04;font-size:32px;font-weight:900;line-height:1;}
+  #points.ready #ptsIcon{background:#8ef04a;color:#10200a;}
+  #points h2{margin:0 0 10px;font-size:26px;color:#ffb062;}
+  #points.ready h2{color:#8ef04a;}
+  #ptsBody{margin:0 0 14px;font-size:15px;line-height:1.45;color:#b9c9d8;}
+  #ptsBalance{display:inline-block;margin:0 0 14px;padding:6px 14px;border-radius:999px;background:#0b1119;
+    font-size:15px;font-weight:700;color:#ffb062;font-variant-numeric:tabular-nums;}
+  #points.ready #ptsBalance{color:#8ef04a;}
+  #ptsWait{display:flex;align-items:center;justify-content:center;gap:8px;margin:0;font-size:14px;color:#93a7b8;}
+  #ptsWait::before{content:'';width:9px;height:9px;border-radius:50%;background:#ffb062;
+    animation:ptsPulse 1.2s ease-in-out infinite;}
+  @keyframes ptsPulse{0%,100%{opacity:.25;transform:scale(.8)}50%{opacity:1;transform:scale(1.15)}}
+  #points .row{justify-content:center;margin-top:16px;}
+  #points .row:not(:has(button:not([hidden]))){display:none;}
+  #ptsTopUp{background:#ff8a3d;color:#1a0c04;font-weight:bold;}
+  #ptsContinue{background:#8ef04a;color:#10200a;font-weight:bold;font-size:18px;padding:10px 36px;}
+  #ptsContinue:focus-visible{outline:2px solid #e8eef5;outline-offset:2px;}
+  /* the pack's points running low (live/LiveUI.js): a small note at the top,
+     the game goes on under it; × closes it. Under the distance bar where it
+     starts (top middle, game.js progHud: y 24 of 720, scaled with the height) */
+  #ptsLow{position:fixed;top:max(64px,9.5vh);left:50%;z-index:8;transform:translateX(-50%);
+    box-sizing:border-box;width:max-content;max-width:calc(100vw - 32px);
+    display:flex;align-items:center;gap:12px;padding:9px 8px 9px 12px;border-radius:12px;
+    background:rgba(20,28,39,.94);color:#e8eef5;border:2px solid #ffd23f;
+    box-shadow:0 10px 30px rgba(0,0,0,.5);animation:ptsLowIn .35s cubic-bezier(.2,1.4,.4,1) both;}
+  @keyframes ptsLowIn{from{opacity:0;transform:translate(-50%,-18px) scale(.96)}}
+  #ptsLowIcon{flex:none;width:30px;height:30px;border-radius:50%;display:grid;place-items:center;
+    background:#ffd23f;color:#1f1704;font-size:18px;font-weight:900;line-height:1;}
+  #ptsLowText{margin:0;min-width:0;font-size:14px;line-height:1.35;color:#b9c9d8;}
+  #ptsLowText strong{display:block;font-size:15px;color:#ffd23f;}
+  #ptsLowBody b{color:#fff;font-variant-numeric:tabular-nums;}
+  #ptsLow button{flex:none;border:0;cursor:pointer;font-family:inherit;}
+  #ptsLowTopUp{padding:7px 14px;border-radius:8px;background:#ffd23f;color:#1f1704;font-size:14px;font-weight:bold;}
+  #ptsLowClose{width:32px;height:32px;padding:0;border-radius:50%;background:transparent;
+    color:#93a7b8;font-size:24px;line-height:1;}
+  #ptsLowClose:hover{background:#2a3747;color:#fff;}
+  /* the leaderboards (live/Leaderboard.js): a panel beside the settings, a
+     tab a board; and the three boards over 90% of the screen when a run ends */
+  #settings{gap:18px;}
+  #lbSide{box-sizing:border-box;width:340px;flex:none;height:min(640px,calc(100vh - 64px));
+    display:flex;flex-direction:column;padding:18px 18px 14px;border-radius:14px;
+    background:#141c27;color:#e8eef5;box-shadow:0 18px 60px rgba(0,0,0,.6);}
+  #lbSide h3{margin:0;font-size:20px;color:#ffd23f;}
+  /* its title, and the button that opens the three boards over the screen (as a run's end shows them) */
+  .lb-side-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:0 0 12px;}
+  #settings .lb-expand{flex:none;display:flex;align-items:center;gap:6px;padding:5px 12px;font-size:13px;font-weight:700;
+    border-radius:999px;border:1px solid #33465a;background:#0b1119;color:#b9c9d8;}
+  #settings .lb-expand svg{width:14px;height:14px;}
+  #settings .lb-expand:hover{color:#fff;border-color:#8ef04a;}
+  #settings .lb-expand:focus-visible{outline:2px solid #8ef04a;outline-offset:1px;}
+  .lb-tabs{display:flex;gap:6px;margin:0 0 8px;}
+  #settings .lb-tabs button{flex:1;min-width:0;padding:8px 6px;font-size:14px;font-weight:600;
+    border:1px solid #33465a;border-radius:8px;background:#0b1119;color:#b9c9d8;
+    white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+  #settings .lb-tabs button[aria-selected=true]{border-color:#8ef04a;background:#15240f;color:#e8eef5;}
+  .lb-sub{margin:0 0 8px;font-size:12px;color:#93a7b8;}
+  .lb-list{list-style:none;margin:0;padding:0;flex:1;min-height:0;overflow-y:auto;}
+  .lb-row{display:flex;align-items:center;gap:10px;padding:6px 8px;border-radius:9px;}
+  .lb-row:nth-child(odd){background:rgba(255,255,255,.035);}
+  .lb-row.me{outline:2px solid #8ef04a;outline-offset:-2px;background:rgba(142,240,74,.08);}
+  .lb-rank{flex:none;width:26px;height:26px;border-radius:50%;display:grid;place-items:center;
+    font-size:13px;font-weight:800;color:#b9c9d8;background:#0b1119;font-variant-numeric:tabular-nums;}
+  .lb-row.r1 .lb-rank{background:linear-gradient(#ffe27a,#d9a21b);color:#3a2600;}
+  .lb-row.r2 .lb-rank{background:linear-gradient(#f1f4f8,#a9b4c2);color:#26303c;}
+  .lb-row.r3 .lb-rank{background:linear-gradient(#f3b98a,#b06a33);color:#2e1606;}
+  .lb-av{flex:none;width:34px;height:34px;border-radius:50%;overflow:hidden;display:grid;place-items:center;
+    background:#2a3747;color:#fff;font-weight:700;font-size:15px;}
+  .lb-av img{width:100%;height:100%;object-fit:cover;}
+  .lb-who{flex:1;min-width:0;display:flex;flex-direction:column;line-height:1.25;}
+  .lb-who b,.lb-who small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+  .lb-who b{font-size:14px;}
+  .lb-who small{font-size:12px;color:#93a7b8;}
+  .lb-tag{font-style:normal;font-size:11px;font-weight:700;margin-inline-start:6px;padding:1px 6px;
+    border-radius:999px;background:#8ef04a;color:#10200a;vertical-align:1px;}
+  .lb-val{flex:none;display:flex;align-items:center;gap:5px;font-size:15px;font-weight:800;color:#ffd23f;
+    font-variant-numeric:tabular-nums;}
+  .lb-ico{flex:none;display:inline-block;width:16px;height:16px;}
+  .lb-ico.trophy{background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='%23ffd23f' fill-rule='evenodd' d='M7 3h10v2h3v3a4 4 0 0 1-4 4h-.3A5 5 0 0 1 13 14.9V17h3v3H8v-3h3v-2.1A5 5 0 0 1 8.3 12H8a4 4 0 0 1-4-4V5h3zM7 7H6v1a2 2 0 0 0 1 1.7zm10 0v2.7A2 2 0 0 0 18 8V7z'/%3E%3C/svg%3E") center/contain no-repeat;}
+  /* a hero's power: a bolt (never coins); a losing streak: a skull */
+  .lb-val.power{color:#ffe066;}
+  .lb-ico.bolt{background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='%23ffe066' stroke='%23ff9f1a' stroke-width='1.2' stroke-linejoin='round' d='M13.5 1.5 3.5 14h7l-1.5 8.5 10.5-13h-7.2z'/%3E%3C/svg%3E") center/contain no-repeat;
+    filter:drop-shadow(0 0 3px #ffb300a0);}
+  .lb-val.loss{color:#ff8f80;}
+  .lb-ico.skull{background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='%23ff8f80' fill-rule='evenodd' d='M12 2C6.9 2 3 5.7 3 10.4c0 2.8 1.4 5 3.5 6.3V20a1 1 0 0 0 1 1H9v-2.5h2V21h2v-2.5h2V21h1.5a1 1 0 0 0 1-1v-3.3c2.1-1.3 3.5-3.5 3.5-6.3C21 5.7 17.1 2 12 2zM8.5 9a2.2 2.2 0 1 1 0 4.4 2.2 2.2 0 0 1 0-4.4zm7 0a2.2 2.2 0 1 1 0 4.4 2.2 2.2 0 0 1 0-4.4zM12 13.6l1.3 2.4h-2.6z'/%3E%3C/svg%3E") center/contain no-repeat;}
+  .lb-note{padding:18px 8px;text-align:center;color:#93a7b8;font-size:14px;}
+  .lb-gap{text-align:center;color:#5d7085;line-height:1;padding:2px 0;}
+  .lb-me{margin:10px 0 0;font-size:13px;color:#b9c9d8;}
+  .lb-me b{color:#8ef04a;}
+  #lbNameRow{display:block;margin:10px 0 0;font-size:12px;color:#93a7b8;}
+  #lbName{display:block;width:100%;box-sizing:border-box;margin-top:5px;font:inherit;font-size:15px;
+    padding:7px 10px;border-radius:8px;border:1px solid #33465a;background:#0b1119;color:#fff;}
+  #lbName:focus{outline:2px solid #8ef04a;outline-offset:1px;}
+  /* the settings and the board: side by side, their box no box of its own */
+  #settingsPanes{display:contents;}
+  /* too narrow for the two side by side: the board under the settings, as
+     wide, and the two scroll as one (squeezed into the screen with them, the
+     board had room for one row on a small one, 2026-12-12) */
+  @media (max-width:960px){
+    #settingsPanes{display:flex;flex-direction:column;align-items:center;gap:12px;box-sizing:border-box;
+      max-height:100%;overflow:hidden auto;padding:12px 0;scrollbar-color:#4a6279 transparent;}
+    #settingsPanes > *{flex:none;}
+    /* the two as wide as each other (the classic settings as wide as beside
+       the board, padding and all; and on a small screen no wider than it) */
+    #settings{--pane-w:min(616px,calc(100vw - 32px));}
+    html[data-mode=journey] #settings{--pane-w:min(510px,calc(100vw - 28px));}
+    html #settings #settingsForm{box-sizing:border-box;width:var(--pane-w);max-height:none;}
+    #lbSide{width:var(--pane-w);height:min(600px,calc(100vh - 24px));}
+    html[data-mode=journey] #settingsPanes{scrollbar-color:#a46b42 transparent;}
+  }
+  /* the end of a run: --u is 1% of the screen's height, or less on a tall one */
+  #lbEnd{z-index:15;background:rgba(4,8,14,.72);--u:min(1vh,.9vw);}
+  #lbEnd .lb-card{box-sizing:border-box;width:90vw;height:90vh;display:flex;flex-direction:column;
+    padding:calc(var(--u)*2.4) calc(var(--u)*3);border-radius:18px;border:2px solid #2b3b4d;
+    background:#141c27;color:#e8eef5;box-shadow:0 24px 80px rgba(0,0,0,.7);}
+  .lb-end-head,.lb-end-foot{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;}
+  .lb-end-head{margin-bottom:calc(var(--u)*1.6);}
+  .lb-end-foot{margin-top:calc(var(--u)*1.6);}
+  #lbEnd h2{margin:0;font-size:max(22px,calc(var(--u)*4.4));color:#ffd23f;letter-spacing:.02em;}
+  .lb-chips{display:flex;gap:8px;flex-wrap:wrap;margin:0;}
+  .lb-chip{padding:.35em .9em;border-radius:999px;border:1px solid #33465a;background:#0b1119;
+    font-size:max(13px,calc(var(--u)*1.9));font-weight:700;}
+  .lb-chip:first-child{border-color:#8ef04a;color:#8ef04a;}
+  .lb-chip.loss{border-color:#ff7a6b;color:#ff8f80;}
+  /* the heroes first and widest (their power runs long), then the two streaks */
+  .lb-cols{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr) minmax(0,1fr);gap:calc(var(--u)*2.4);}
+  .lb-col{display:flex;flex-direction:column;min-height:0;padding:calc(var(--u)*1.6);border-radius:14px;background:#0f1620;}
+  .lb-col h3{margin:0;font-size:max(17px,calc(var(--u)*2.8));}
+  .lb-col-head{display:flex;align-items:center;justify-content:space-between;gap:10px;}
+  #lbEnd .lb-more{flex:none;font-size:max(12px,calc(var(--u)*1.6));font-weight:700;padding:.35em 1em;
+    border-radius:999px;border:1px solid #33465a;background:#0b1119;color:#b9c9d8;}
+  #lbEnd .lb-more:hover{color:#fff;border-color:#8ef04a;}
+  /* one board's top 50 (its "see more"): over the whole card, in columns down
+     it (--u less: 18 rows to a column; on a tall screen two columns of 26) */
+  #lbEnd[data-wide] .lb-col:not(.wide){display:none;}
+  #lbEnd[data-wide] .lb-cols{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr);}
+  #lbEnd .lb-col.wide{--u:min(.62vh,.56vw);}
+  #lbEnd .lb-col.wide .lb-list{--rows:18;display:grid;grid-template-rows:repeat(var(--rows),minmax(0,1fr));grid-auto-flow:column;
+    grid-auto-columns:minmax(0,1fr);column-gap:calc(var(--u)*3);row-gap:2px;}
+  #lbEnd .lb-col.wide .lb-row{min-height:0;}
+  #lbEnd .lb-col.wide :is(h3,.lb-more,.lb-sub){--u:min(1vh,.9vw);}
+  /* a small screen (live/Leaderboard.js fitWide): fewer rows to a column, one
+     line a row when they are too many for its width, and past that it scrolls */
+  #lbEnd .lb-col.wide .lb-list.scroll{grid-template-rows:repeat(var(--rows),auto);overflow-y:auto;}
+  #lbEnd .lb-list.tight .lb-who small{display:none;}
+  #lbEnd .lb-list.tight .lb-row{gap:calc(var(--u)*1.2);}
+  #lbEnd .lb-list.tight .lb-rank{width:max(18px,calc(var(--u)*4.6));height:max(18px,calc(var(--u)*4.6));font-size:max(10px,calc(var(--u)*2.2));}
+  #lbEnd .lb-list.tight .lb-av{width:max(20px,calc(var(--u)*5.2));height:max(20px,calc(var(--u)*5.2));font-size:max(10px,calc(var(--u)*2.4));}
+  #lbEnd .lb-list.tight :is(.lb-who b,.lb-val){font-size:max(12px,calc(var(--u)*2.8));}
+  #lbEnd .lb-list.tight .lb-ico{width:max(12px,calc(var(--u)*2.6));height:max(12px,calc(var(--u)*2.6));}
+  /* a short screen: one line a row (nothing under the name), the rest sized to the row */
+  @media (orientation:landscape) and (max-height:959px){
+    #lbEnd .lb-col.wide .lb-who small{display:none;}
+    #lbEnd .lb-col.wide .lb-row{gap:calc(var(--u)*1.2);}
+    #lbEnd .lb-col.wide .lb-rank{width:calc(var(--u)*4.6);height:calc(var(--u)*4.6);font-size:max(10px,calc(var(--u)*2.2));}
+    #lbEnd .lb-col.wide .lb-av{width:calc(var(--u)*5.2);height:calc(var(--u)*5.2);font-size:max(10px,calc(var(--u)*2.4));}
+    #lbEnd .lb-col.wide :is(.lb-who b,.lb-val){font-size:max(12px,calc(var(--u)*2.8));}
+    #lbEnd .lb-col.wide .lb-ico{width:max(12px,calc(var(--u)*2.6));height:max(12px,calc(var(--u)*2.6));}
+  }
+  #lbEnd .lb-sub{margin:2px 0 calc(var(--u)*1);font-size:max(12px,calc(var(--u)*1.6));}
+  #lbEnd .lb-list{display:flex;flex-direction:column;gap:2px;overflow:hidden;}
+  #lbEnd .lb-row{flex:0 1 calc(var(--u)*6.4);padding:0 calc(var(--u)*1.2);gap:calc(var(--u)*1.4);}
+  #lbEnd .lb-rank{width:max(24px,calc(var(--u)*4.2));height:max(24px,calc(var(--u)*4.2));font-size:max(12px,calc(var(--u)*2));}
+  #lbEnd .lb-av{width:max(28px,calc(var(--u)*5));height:max(28px,calc(var(--u)*5));font-size:max(14px,calc(var(--u)*2.3));}
+  #lbEnd .lb-who b{font-size:max(14px,calc(var(--u)*2.4));}
+  #lbEnd .lb-who small{font-size:max(11px,calc(var(--u)*1.6));}
+  #lbEnd .lb-val{font-size:max(15px,calc(var(--u)*2.7));gap:calc(var(--u)*.7);}
+  #lbEnd .lb-ico{width:max(16px,calc(var(--u)*2.5));height:max(16px,calc(var(--u)*2.5));}
+  #lbEnd .lb-note{font-size:max(14px,calc(var(--u)*2));}
+  .lb-hint{margin:0;font-size:max(14px,calc(var(--u)*2.1));color:#b9c9d8;}
+  .lb-hint b{color:#fff;padding:1px 8px;border:1px solid #4a6279;border-radius:6px;background:#0b1119;}
+  #lbEnd .row{display:flex;gap:10px;}
+  #lbEnd .row button{font-size:max(14px,calc(var(--u)*2.1));padding:.55em 1.3em;}
+  #lbEndGo{background:#8ef04a !important;color:#10200a !important;font-weight:bold;}
+  #lbEnd button:focus-visible{outline:2px solid #e8eef5;outline-offset:2px;}
+  #lbEnd .lb-card:focus{outline:none;}
+  #lbEnd .lb-tag{font-size:max(11px,calc(var(--u)*1.4));}
+  /* a tall screen (TikTok's 9:16): the heroes across the top, the two streaks side by side
+     under them, --u half as much (twice the rows down it) */
+  @media (orientation:portrait){
+    #lbEnd{--u:min(.52vh,.9vw);}
+    .lb-cols{grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:repeat(2,minmax(0,1fr));}
+    .lb-col-heroes{grid-column:1 / -1;}
+    #lbEnd .lb-col.wide{--u:min(.44vh,.75vw);}
+    #lbEnd .lb-col.wide .lb-list{--rows:26;}
+    #lbEnd .lb-col.wide :is(h3,.lb-more,.lb-sub){--u:min(.52vh,.9vw);}
+  }
+  /* the Journey to the West mode: its lacquer and gold, as its settings (assets/journey/settings-theme.css) */
+  html[data-mode=journey] :is(#lbSide,#lbEnd .lb-card){border:1px solid #ac7445;color:#f6e8d6;
+    background:linear-gradient(170deg,#2a1718f2,#1c1013f5);
+    box-shadow:inset 0 0 0 4px #181019a9,inset 0 0 0 5px #ad704137,0 21px 65px #10090fbd;}
+  html[data-mode=journey] :is(#lbSide h3,#lbEnd h2){color:#f9d58e;font-family:JourneySerif,Arial,sans-serif;}
+  html[data-mode=journey] .lb-col{background:#1a121ac7;}
+  html[data-mode=journey] #settings .lb-tabs button{border-color:#9c684b98;background:#1a121ac7;color:#e6cfb5;}
+  html[data-mode=journey] #settings .lb-tabs button[aria-selected=true]{border-color:#dca96b;color:#fff5e6;
+    background:linear-gradient(140deg,#6b352d,#3e232b);}
+  html[data-mode=journey] .lb-row.me{outline-color:#e5ae62;background:#e5ae621a;}
+  html[data-mode=journey] :is(.lb-tag,.lb-me b){color:#331e1e;background:#e5ae62;}
+  html[data-mode=journey] .lb-me b{padding:0 4px;border-radius:4px;}
+  html[data-mode=journey] .lb-chip:first-child{border-color:#dca96b;color:#f9d58e;}
+  html[data-mode=journey] #lbEndGo{background:linear-gradient(#ffe0aa,#db9e5c) !important;color:#331e1e !important;}
+  html[data-mode=journey] #lbName{border-color:#9c684b98;background:#1a121ac7;}
+  html[data-mode=journey] #lbEnd .lb-more{border-color:#9c684b98;background:#1a121ac7;color:#e6cfb5;}
+  html[data-mode=journey] #lbEnd .lb-more:hover{border-color:#dca96b;color:#fff5e6;}
+  html[data-mode=journey] #settings .lb-expand{border-color:#9c684b98;background:#1a121ac7;color:#e6cfb5;}
+  html[data-mode=journey] #settings .lb-expand:hover{border-color:#dca96b;color:#fff5e6;}
+  #lbSide, #lbEnd { display: none !important; }
+</style>
+</head>
+<body>
+<div id="wrap">
+  <canvas id="c"></canvas>
+  <button id="home" type="button" title="Màn bắt đầu" aria-label="Màn bắt đầu" data-i18n-title="ui.home" data-i18n-aria="ui.home" hidden>🏠</button>
+  <button id="gear" type="button" title="Cài đặt" aria-label="Cài đặt" data-i18n-title="ui.settings" data-i18n-aria="ui.settings">⚙</button>
+  <div id="liveStatus" hidden></div>
+  <canvas id="topFx" hidden></canvas>
+  <div id="topIn" role="status" aria-live="polite" hidden></div>
+</div>
+<div id="settings" class="modal" hidden>
+<div id="settingsPanes">
+  <form id="settingsForm" novalidate>
+    <h2 data-i18n="ui.settings">Cài đặt</h2>
+    <p id="pausedNote" class="note" hidden data-i18n-html="ui.paused">Tạm dừng — <b>ESC</b> để chơi tiếp</p>
+    <label class="set">
+      <span data-i18n="ui.language">Language</span>
+      <select id="langPick" data-lang-pick></select>
+    </label>
+    <div class="set classic-only">
+      <span data-i18n="ui.map">Bản đồ</span>
+      <div class="langs maps">
+        <label class="opt" title="New York · Paris · LA · Bãi biển · Ai Cập · Mexico · Núi tuyết · Hẻm núi · Đảo Phục Sinh" data-i18n-title="ui.mapClassicTip"><input type="radio" name="map" value="classic"><span data-i18n="ui.mapClassic">Cổ điển</span><small data-i18n="ui.mapClassicSub">9 thành phố</small></label>
+        <label class="opt" title="Intramuros · Hồ Gươm · Ruộng bậc thang · Borobudur · Pattaya · Tháp đôi Petronas · Sông ngầm Puerto Princesa · Tagaytay · Rio de Janeiro · Chichén Itzá" data-i18n-title="ui.mapSeaTip"><input type="radio" name="map" value="sea"><span data-i18n="ui.mapSea">Thế giới</span><small data-i18n="ui.mapSeaSub">10 địa danh</small></label>
+      </div>
+    </div>
+    <fieldset id="runSettings">
+      <label class="set"><span data-i18n="ui.goal">Quãng đường</span>
+        <span class="num"><input id="goalInput" type="number" inputmode="numeric" step="1" required><i>m</i></span></label>
+      <label class="set"><span data-i18n="ui.houseHp">Máu nhà</span>
+        <span class="num"><input id="houseHpInput" type="number" inputmode="numeric" step="1" required><i>m</i></span></label>
+    </fieldset>
+    <label class="set"><span data-i18n="ui.finishS">Đếm ngược ở đích</span>
+      <span class="num"><input id="finishInput" type="number" inputmode="numeric" step="1" required><i>s</i></span></label>
+    <label class="set"><span data-i18n="ui.houseRegen">Nhà hồi máu</span>
+      <input id="houseRegenInput" type="checkbox"></label>
+    <label class="set"><span data-i18n="ui.houseVs">VS lùi về trừ máu nhà</span>
+      <input id="houseVsInput" type="checkbox"></label>
+    <label class="set classic-only" title="Chỉ thua khi nhà hết máu" data-i18n-title="ui.immortalTip"><span data-i18n="ui.immortal">Bất tử</span>
+      <input id="immortalInput" type="checkbox"></label>
+    <label class="set vol"><span data-i18n="ui.vsSpeed">Tốc độ VS</span>
+      <input id="vsSpeedInput" type="range" min="0" max="100" step="1"><output></output></label>
+    <label class="set vol"><span data-i18n="ui.vsDrift">Tốc độ trôi VS</span>
+      <input id="vsDriftInput" type="range" min="0" max="200" step="5"><output></output></label>
+    <label class="set"><span data-i18n="ui.vsHold">Thời gian hiện avatar</span>
+      <span class="num"><input id="vsHoldInput" type="number" inputmode="decimal" step="0.1" required><i>s</i></span></label>
+    <label class="set"><span data-i18n="ui.vsEase">Chậm dần cuối VS</span>
+      <input id="vsEaseInput" type="checkbox"></label>
+    <label class="set"><span data-i18n="ui.vsBig">Tăng tốc VS lớn</span>
+      <input id="vsBigInput" type="checkbox"></label>
+    <label class="set vol"><span data-i18n="ui.vsNuke">Nổ (phím 0)</span>
+      <input id="vsNukeInput" type="range" min="0" max="100" step="1"><output></output></label>
+    <label class="set vol"><span data-i18n="ui.clashScale">Độ to luồng VS</span>
+      <input id="clashScaleInput" type="range" min="50" max="150" step="5"><output></output></label>
+    <label class="set"><span data-i18n="ui.vsStyle">Kiểu chữ VS</span>
+      <select id="vsStyleInput">
+        <option value="auto" data-i18n="ui.vsStyleAuto">Theo chế độ</option>
+        <option value="classic" data-i18n="ui.modeClassic">Zombie</option>
+        <option value="journey" data-i18n="ui.modeJourney">Tây Du Ký</option>
+      </select></label>
+    <label class="set"><span data-i18n="ui.teams">Vào phe bằng comment</span>
+      <input id="teamsOnInput" type="checkbox"></label>
+    <fieldset id="teamSettings">
+      <div class="team-card">
+        <h3 data-i18n="ui.team1">Phe 1</h3>
+        <label><span data-i18n="ui.teamJoin">Comment để vào phe</span>
+          <span class="num"><input id="team1Join" type="text" autocomplete="off" spellcheck="false"></span></label>
+        <label><span data-i18n="ui.teamAction">Action của phe</span>
+          <select id="team1Action"></select></label>
+      </div>
+      <div class="team-card">
+        <h3 data-i18n="ui.team2">Phe 2</h3>
+        <label><span data-i18n="ui.teamJoin">Comment để vào phe</span>
+          <span class="num"><input id="team2Join" type="text" autocomplete="off" spellcheck="false"></span></label>
+        <label><span data-i18n="ui.teamAction">Action của phe</span>
+          <select id="team2Action"></select></label>
+      </div>
+      <div class="team-card team-power">
+        <h3 data-i18n="ui.teamPower">Người trong phe tiếp sức cho phe</h3>
+        <div class="team-rules">
+          <span class="num"><input id="teamLikesInput" type="number" inputmode="numeric" step="1" aria-label="like" data-i18n-aria="ui.teamRuleLikes"></span>
+          <span data-i18n="ui.teamRuleLikes">like → ra action 1 lần</span>
+          <span class="num"><input id="teamChatsInput" type="number" inputmode="numeric" step="1" aria-label="comment" data-i18n-aria="ui.teamRuleChats"></span>
+          <span data-i18n="ui.teamRuleChats">comment → ra action 1 lần</span>
+          <span class="fixed">1</span><span data-i18n="ui.teamRuleFollow">follow → ra action 1 lần</span>
+          <span class="fixed">1</span><span data-i18n="ui.teamRuleShare">share → ra action 1 lần</span>
+        </div>
+        <p class="team-off" data-i18n="ui.teamOff">Đặt 0 để tắt like / comment.</p>
+      </div>
+    </fieldset>
+    <label class="set vol"><span data-i18n="ui.music">Nhạc nền</span>
+      <input id="musicVol" type="range" min="0" max="100" step="1"><output id="musicVolOut"></output></label>
+    <label class="set vol"><span data-i18n="ui.sfx">Hiệu ứng</span>
+      <input id="sfxVol" type="range" min="0" max="100" step="1"><output id="sfxVolOut"></output></label>
+    <div class="row">
+      <button type="button" id="settingsHome" data-i18n="ui.home">Màn bắt đầu</button>
+      <button type="button" id="settingsCancel" data-i18n="ui.cancel">Huỷ</button>
+      <button type="submit" id="settingsSave" data-i18n="ui.save">Lưu</button>
+    </div>
+    <p id="credit" data-i18n-html="ui.credit"><b>livegametool</b></p>
+  </form>
+  <aside id="lbSide" aria-labelledby="lbSideTitle">
+    <div class="lb-side-head">
+      <h3 id="lbSideTitle" data-i18n="lb.title">Bảng xếp hạng</h3>
+      <button type="button" id="lbExpand" class="lb-expand" aria-haspopup="dialog">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></svg>
+        <span data-i18n="lb.expand">Mở rộng</span></button>
+    </div>
+    <div class="lb-tabs" role="tablist">
+      <button type="button" role="tab" data-tab="heroes" data-i18n="lb.heroes">Anh hùng</button>
+      <button type="button" role="tab" data-tab="streamers" data-i18n="lb.tabWins">Chuỗi thắng</button>
+      <button type="button" role="tab" data-tab="losing" data-i18n="lb.tabLosses">Chuỗi thua</button>
+    </div>
+    <p class="lb-sub" id="lbSideSub"></p>
+    <ol class="lb-list" id="lbSideList"></ol>
+    <p class="lb-me" id="lbSideMe"></p>
+    <label id="lbNameRow" hidden><span data-i18n="lb.nameLabel">Tên của bạn trên bảng</span>
+      <input id="lbName" type="text" maxlength="40" autocomplete="off" spellcheck="false"></label>
+  </aside>
+</div>
+</div>
+<div id="lbEnd" class="modal" role="dialog" aria-modal="true" aria-labelledby="lbEndTitle" hidden>
+  <div class="lb-card" tabindex="-1">
+    <div class="lb-end-head">
+      <h2 id="lbEndTitle" data-i18n="lb.title">Bảng xếp hạng</h2>
+      <p class="lb-chips" id="lbEndChips"></p>
+    </div>
+    <div class="lb-cols">
+      <section class="lb-col lb-col-heroes" data-board="heroes">
+        <div class="lb-col-head"><h3 data-i18n="lb.heroes">Anh hùng</h3>
+          <button type="button" class="lb-more" hidden>Xem top 50</button></div>
+        <p class="lb-sub" data-i18n="lb.heroesSub">Sức mạnh từ quà đã tặng, cộng dồn mọi phiên live</p>
+        <ol class="lb-list" id="lbEndHeroes"></ol>
+      </section>
+      <section class="lb-col" data-board="streamers">
+        <div class="lb-col-head"><h3 data-i18n="lb.streamers">Chuỗi thắng</h3>
+          <button type="button" class="lb-more" hidden>Xem top 50</button></div>
+        <p class="lb-sub" data-i18n="lb.streamersSub">Kỷ lục chuỗi thắng của các streamer</p>
+        <ol class="lb-list" id="lbEndStreamers"></ol>
+      </section>
+      <section class="lb-col" data-board="losing">
+        <div class="lb-col-head"><h3 data-i18n="lb.losses">Chuỗi thua</h3>
+          <button type="button" class="lb-more" hidden>Xem top 50</button></div>
+        <p class="lb-sub" data-i18n="lb.lossesSub">Kỷ lục số trận thua liên tiếp của các streamer</p>
+        <ol class="lb-list" id="lbEndLosing"></ol>
+      </section>
+    </div>
+    <div class="lb-end-foot">
+      <p class="lb-hint" data-i18n-html="lb.hint">Nhấn <b>ENTER</b> để tiếp tục · <b>ESC</b> về menu</p>
+      <div class="row">
+        <button type="button" id="lbEndMenu" data-i18n="lb.menu">Về menu</button>
+        <button type="button" id="lbEndGo" data-i18n="lb.continue">Tiếp tục</button>
+        <button type="button" id="lbEndClose" data-i18n="lb.close" hidden>Đóng</button>
+      </div>
+    </div>
+  </div>
+</div>
+<div id="login" class="modal" hidden>
+  <form id="loginForm" novalidate>
+    <div class="head">
+      <h2 data-i18n="ui.liveTitle">Connect live</h2>
+      <select id="loginLang" data-lang-pick title="Language" aria-label="Language" data-i18n-title="ui.language" data-i18n-aria="ui.language"></select>
+    </div>
+    <label for="loginEmail" data-i18n="ui.email">Email tài khoản livegametool</label>
+    <input id="loginEmail" type="email" autocomplete="email" placeholder="you@example.com" required>
+    <p id="loginMsg" class="note"></p>
+    <div class="row">
+      <button type="submit" id="loginSubmit" data-i18n="ui.login">Đăng nhập</button>
+    </div>
+  </form>
+</div>
+<div id="points" class="modal" role="alertdialog" aria-modal="true" aria-labelledby="ptsTitle" hidden>
+  <div class="card">
+    <div id="ptsIcon" aria-hidden="true">!</div>
+    <h2 id="ptsTitle" data-i18n="pts.title">Hết điểm</h2>
+    <p id="ptsBody" data-i18n="pts.body"></p>
+    <p id="ptsBalance" hidden></p>
+    <p id="ptsWait" data-i18n="pts.waiting">Đang chờ nạp điểm…</p>
+    <div class="row">
+      <button type="button" id="ptsTopUp" data-i18n="pts.topUp" hidden>Nạp điểm</button>
+      <button type="button" id="ptsContinue" data-i18n="pts.continue" hidden>Tiếp tục</button>
+    </div>
+  </div>
+</div>
+<div id="ptsLow" role="status" aria-live="polite" hidden>
+  <div id="ptsLowIcon" aria-hidden="true">!</div>
+  <p id="ptsLowText"><strong data-i18n="pts.lowTitle">Sắp hết điểm</strong><span id="ptsLowBody"></span></p>
+  <button type="button" id="ptsLowTopUp" data-i18n="pts.topUp" hidden>Nạp điểm</button>
+  <button type="button" id="ptsLowClose" title="Đóng" aria-label="Đóng" data-i18n-title="pts.close" data-i18n-aria="pts.close">×</button>
+</div>
+<!-- scripts/build.mjs bundles each mode's scripts between the markers into one file (dist/<mode>.js) -->
+<script src="/sdk/live-sdk.js"></script>
+<script src="launcher-bootstrap.js"></script>
+<script src="assets/sheet.js"></script>
+<script>
+// Journey mode setup (inlined from mode.js)
+const GAME_MODE_KEY = 'zt_mode';
+const GAME_MODES = ['journey'];
+const GAME_MODE = 'journey';
+localStorage.setItem(GAME_MODE_KEY, GAME_MODE);
+// Pre-configure default PK Teams to Ngộ Không (#22) vs Phật Tổ (#23) in zombieStorage if unset or old [2,3]
+try {
+  const st = window.zombieStorage || localStorage;
+  const rawT = st.getItem('zt_teams');
+  const curT = rawT ? JSON.parse(rawT) : null;
+  if (!curT || !Array.isArray(curT.action) || (curT.action[0] === 2 && curT.action[1] === 3)) {
+    st.setItem('zt_teams', JSON.stringify({ on: true, join: ['1', '2'], action: [22, 23], likes: 30, chats: 1 }));
+  }
+} catch (_) {}
+document.documentElement.dataset.mode = GAME_MODE;
+// Load journey settings theme
+const link = document.createElement('link');
+link.rel = 'stylesheet';
+link.href = 'assets/journey/settings-theme.css';
+document.head.append(link);
+</script>
+<script src="sync.js"></script>
+<script src="app.js"></script>
+<script src="launcher-overlay.js"></script>
+<script src="settings-skin.js"></script>
+<script src="admin/gift-catalog.js"></script>
+<script src="live-hud.js"></script>
+<script>
+// Add sticky quick-start button at the top of Settings modal so 1 click starts gameplay in compact 16:9 stage!
+(() => {
+  const form = document.getElementById('settingsForm');
+  if (!form || document.getElementById('quickStartBtn')) return;
+  const btn = document.createElement('button');
+  btn.id = 'quickStartBtn';
+  btn.type = 'submit';
+  btn.textContent = '▶ BẮT ĐẦU TRẬN PK NGAY';
+  form.insertBefore(btn, form.firstChild);
+})();
+</script>
+</body>
+</html>

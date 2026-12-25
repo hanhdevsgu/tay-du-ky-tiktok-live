@@ -1,0 +1,319 @@
+<!doctype html>
+<html lang="vi" class="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Tây Du Ký Online · Bảng Điều Khiển</title>
+  <style>
+    :root {
+      --bg: #0b0f17;
+      --panel: #121824;
+      --border: #222d40;
+      --text: #e8eef7;
+      --muted: #8b9bb4;
+      --accent: #8ef04a;
+      --accent2: #38bdf8;
+      --danger: #f43f5e;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+    header {
+      height: 52px;
+      background: var(--panel);
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 18px;
+    }
+    .brand { display: flex; align-items: center; gap: 10px; font-weight: 800; font-size: 15px; }
+    .status-pill {
+      display: flex; align-items: center; gap: 8px;
+      font-size: 12px; font-weight: 600;
+      padding: 5px 12px; border-radius: 999px;
+      background: #0d131f; border: 1px solid var(--border);
+      max-width: 320px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+    }
+    .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--muted); flex: none; }
+    .dot.on { background: var(--accent); box-shadow: 0 0 8px var(--accent); }
+    main {
+      flex: 1;
+      display: grid;
+      grid-template-columns: 330px 1fr;
+      gap: 12px;
+      padding: 12px;
+    }
+    .col { display: flex; flex-direction: column; gap: 10px; }
+    .card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px;
+    }
+    .card h2 {
+      font-size: 12px;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--muted);
+      margin-bottom: 8px;
+    }
+    .row { display: flex; gap: 6px; align-items: center; }
+    .wrap { flex-wrap: wrap; }
+    input[type="text"] {
+      flex: 1; min-width: 0;
+      background: #090d14; border: 1px solid var(--border);
+      color: var(--text); padding: 8px 10px; border-radius: 8px; font-size: 13px; outline: none;
+    }
+    input[type="text"]:focus { border-color: var(--accent2); }
+    button {
+      border: 0; border-radius: 8px; padding: 8px 11px;
+      font-size: 12px; font-weight: 700; cursor: pointer;
+      background: #1e293b; color: var(--text);
+    }
+    button:hover { filter: brightness(1.12); }
+    button.primary { background: var(--accent); color: #091104; }
+    button.danger { background: var(--danger); color: #fff; }
+    button.blue { background: var(--accent2); color: #04121d; }
+    .msg { font-size: 11.5px; color: var(--muted); margin-top: 6px; min-height: 15px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .msg.err { color: var(--danger); }
+    iframe {
+      width: 100%;
+      height: calc(100vh - 78px);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      background: #090d14;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <img src="/assets/icon.png" alt="Logo" style="width:26px;height:26px;border-radius:7px;">
+      <span>Tây Du Ký Online · Server Riêng</span>
+    </div>
+    <div class="status-pill">
+      <span id="dot" class="dot"></span>
+      <span id="liveText">Chưa kết nối LIVE</span>
+    </div>
+  </header>
+
+  <main>
+    <div class="col">
+      <section class="card">
+        <h2>1. Kết nối TikTok LIVE</h2>
+        <div class="row">
+          <input id="username" type="text" placeholder="Nhập @username đang LIVE">
+          <button id="connectBtn" class="primary">Kết nối</button>
+          <button id="disconnectBtn" class="danger" hidden>Ngắt</button>
+        </div>
+        <div id="connMsg" class="msg">Không cần đăng nhập TikTok.</div>
+      </section>
+
+      <section class="card">
+        <h2>2. Nhạc YouTube (0 quảng cáo)</h2>
+        <div class="row">
+          <input id="ytUrl" type="text" placeholder="Dán link nhạc YouTube...">
+          <button id="ytPlay" class="primary">Phát</button>
+          <button id="ytStop" class="danger">Dừng</button>
+        </div>
+        <audio id="ytAudio" loop style="width:100%;height:30px;margin-top:6px;display:none;" controls></audio>
+        <div class="row" style="margin-top:8px;font-size:12px;color:var(--muted);">
+          <span>🎚️ Nhạc nền êm:</span>
+          <input id="ytVol" type="range" min="0" max="100" value="18" style="flex:1;accent-color:var(--accent);">
+          <span id="ytVolVal" style="width:32px;text-align:right;color:var(--text);font-weight:700;">18%</span>
+        </div>
+        <div class="row" style="margin-top:6px;font-size:11.5px;color:#86efac;">
+          <label style="display:flex;align-items:center;gap:6px;cursor:pointer;">
+            <input id="duckToggle" type="checkbox" checked> 🎙️ Tự giảm nhạc khi nói (giọng luôn to hơn nhạc)
+          </label>
+          <span id="duckState" style="margin-left:auto;color:var(--muted);font-weight:700;">Chờ mic</span>
+        </div>
+        <div id="ytNowPlaying" class="msg">Sẵn sàng phát luồng audio thuần.</div>
+      </section>
+
+      <section class="card">
+        <h2>3. Bảng TOP TIM | TOP DONATE & Test</h2>
+        <div class="row" style="margin-bottom:8px;">
+          <button id="openTopBoardBtn" class="blue" style="flex:1;">📊 Mở Bảng TOP TIM | TOP DONATE</button>
+          <button id="copyTopUrlBtn">📋 Copy Link</button>
+        </div>
+        <div class="row wrap">
+          <button data-sim="like">❤️ +50 Tim</button>
+          <button data-sim="gift" data-gift="Rose" data-diamonds="10">🌹 Rose</button>
+          <button data-sim="gift" data-gift="Galaxy" data-diamonds="1000" class="primary">🌌 Galaxy</button>
+          <button id="resetTopBtn" class="danger">🗑️ Xóa Top</button>
+        </div>
+        <div id="simMsg" class="msg">Link overlay trong suốt: http://127.0.0.1:3010/top-board.html?transparent=1</div>
+      </section>
+    </div>
+
+    <div class="col">
+      <iframe id="adminFrame" title="Bảng cấu hình quà PK"></iframe>
+    </div>
+  </main>
+
+  <script>
+    const $ = (id) => document.getElementById(id);
+    const ytAudio = $('ytAudio');
+    // Logarithmic broadcast volume curve (max 45% amplitude so background music NEVER drowns out voice!)
+    let duckFactor = 1.0;
+    function calcTargetVol() {
+      const pct = Math.max(0, Math.min(100, Number($('ytVol').value) || 0));
+      if (pct <= 0) return 0;
+      const base = Math.pow(pct / 100, 2.35) * 0.45;
+      return Math.max(0, Math.min(0.45, base * duckFactor));
+    }
+    function applyYtVol() {
+      ytAudio.volume = calcTargetVol();
+    }
+    applyYtVol();
+
+    // Real-time Microphone Auto-Ducking (drops YouTube music to 18% immediately when you speak!)
+    let micAnalyser = null;
+    let micData = null;
+    let duckHoldUntil = 0;
+    async function initMicDucking() {
+      if (micAnalyser || !navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) return;
+      try {
+        const stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false } });
+        const ac = new (window.AudioContext || window.webkitAudioContext)();
+        const src = ac.createMediaStreamSource(stream);
+        micAnalyser = ac.createAnalyser();
+        micAnalyser.fftSize = 256;
+        src.connect(micAnalyser);
+        micData = new Uint8Array(micAnalyser.fftSize);
+        $('duckState').textContent = '🟢 Mic sẵn sàng';
+        setInterval(() => {
+          if (!$('duckToggle').checked) {
+            duckFactor = 1.0;
+            applyYtVol();
+            $('duckState').textContent = 'Đã tắt';
+            return;
+          }
+          micAnalyser.getByteTimeDomainData(micData);
+          let sumSq = 0;
+          for (let i = 0; i < micData.length; i++) {
+            const d = (micData[i] - 128) / 128;
+            sumSq += d * d;
+          }
+          const rms = Math.sqrt(sumSq / micData.length);
+          const now = Date.now();
+          if (rms > 0.025) {
+            duckHoldUntil = now + 650;
+          }
+          const speaking = now < duckHoldUntil;
+          const targetDuck = speaking ? 0.18 : 1.0;
+          duckFactor += (targetDuck - duckFactor) * (speaking ? 0.45 : 0.12);
+          applyYtVol();
+          $('duckState').textContent = speaking ? '🎙️ Đang nói (-82%)' : '🟢 Mic sẵn sàng';
+        }, 50);
+      } catch (e) {
+        $('duckState').textContent = 'Chưa cấp mic';
+      }
+    }
+    initMicDucking();
+    setTimeout(() => {
+      const f = $('adminFrame');
+      if (f && !f.src) f.src = '/admin/';
+    }, 2200);
+
+    async function refreshStatus() {
+      try {
+        const st = await (await fetch('/api/tiktok/status')).json();
+        $('dot').classList.toggle('on', !!st.connected);
+        $('liveText').textContent = st.connected ? `Đang LIVE: @${st.username}` : 'Chưa kết nối LIVE';
+        $('connectBtn').hidden = !!st.connected;
+        $('disconnectBtn').hidden = !st.connected;
+      } catch {}
+    }
+
+    $('connectBtn').onclick = async () => {
+      const username = $('username').value.trim();
+      if (!username) return;
+      $('connMsg').className = 'msg';
+      $('connMsg').textContent = 'Đang kết nối...';
+      const j = await (await fetch('/api/tiktok/connect', {
+        method: 'POST', headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ username }),
+      })).json();
+      if (j.ok) $('connMsg').textContent = `Đã kết nối @${j.username}`;
+      else { $('connMsg').className = 'msg err'; $('connMsg').textContent = j.error || 'Lỗi kết nối'; }
+      refreshStatus();
+    };
+
+    $('disconnectBtn').onclick = async () => {
+      await fetch('/api/tiktok/disconnect', { method: 'POST' });
+      $('connMsg').className = 'msg';
+      $('connMsg').textContent = 'Đã ngắt kết nối.';
+      refreshStatus();
+    };
+
+    $('ytVol').oninput = (e) => {
+      const v = Number(e.target.value);
+      $('ytVolVal').textContent = v + '%';
+      applyYtVol();
+    };
+
+    $('ytPlay').onclick = async () => {
+      const url = $('ytUrl').value.trim();
+      if (!url) return;
+      initMicDucking();
+      $('ytNowPlaying').textContent = '⏳ Đang tải luồng nhạc...';
+      try {
+        const j = await (await fetch('/api/youtube/resolve', {
+          method: 'POST', headers: { 'content-type': 'application/json' },
+          body: JSON.stringify({ url }),
+        })).json();
+        if (!j.ok) { $('ytNowPlaying').textContent = 'Lỗi: ' + (j.error || 'Không phát được'); return; }
+        ytAudio.src = j.streamPath;
+        applyYtVol();
+        ytAudio.style.display = 'block';
+        await ytAudio.play();
+        $('ytNowPlaying').textContent = '🎵 ' + j.title;
+      } catch (e) { $('ytNowPlaying').textContent = 'Lỗi: ' + e.message; }
+    };
+
+    $('ytStop').onclick = () => {
+      ytAudio.pause(); ytAudio.src = ''; ytAudio.style.display = 'none';
+      $('ytNowPlaying').textContent = 'Đã dừng nhạc.';
+    };
+
+    $('openTopBoardBtn').onclick = async () => {
+      await fetch('/api/top-board/open', { method: 'POST' });
+      $('simMsg').textContent = 'Đã mở cửa sổ TOP TAP TIM | TOP DONATE!';
+    };
+    $('copyTopUrlBtn').onclick = async () => {
+      const url = 'http://127.0.0.1:3010/top-board.html?transparent=1';
+      try { await navigator.clipboard.writeText(url); } catch {}
+      $('simMsg').textContent = 'Đã copy link overlay: ' + url;
+    };
+
+    document.querySelectorAll('[data-sim]').forEach((btn) => {
+      btn.onclick = async () => {
+        const names = ['Minh Anh', 'Tuấn Kiệt', 'Bảo Ngọc', 'Hoàng Nam'];
+        const isLike = btn.dataset.sim === 'like';
+        await fetch('/api/rooms/simulate', {
+          method: 'POST', headers: { 'content-type': 'application/json' },
+          body: JSON.stringify({ type: btn.dataset.sim, name: names[Math.floor(Math.random() * names.length)], count: isLike ? 50 : 1, giftName: btn.dataset.gift || '', diamonds: Number(btn.dataset.diamonds || 0) }),
+        });
+        $('simMsg').textContent = 'Đã gửi test: ' + (btn.dataset.gift || btn.dataset.sim);
+      };
+    });
+
+    $('resetTopBtn').onclick = async () => {
+      await fetch('/api/hud/reset-top', { method: 'POST' });
+      $('simMsg').textContent = 'Đã xóa bảng Top Donate.';
+    };
+
+    refreshStatus();
+    setInterval(refreshStatus, 3000);
+  </script>
+</body>
+</html>
