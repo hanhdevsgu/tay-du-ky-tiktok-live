@@ -7,6 +7,7 @@ module.exports = (game) => {
   let state = { gameState: 'menu', loggedIn: true, blocked: false, status: 'idle' };
   let likes = 0, milestone = null, mainStateAt = 0;
   const followed = new Set();
+  const shared = new Set();
   const seen = new Set();
   const viewerTeam = new Map(); // viewerKey -> 1 (Ngộ Không #22) or 2 (Phật Tổ #23)
   const teamLikes = { 1: 0, 2: 0 };
@@ -107,15 +108,18 @@ module.exports = (game) => {
   for (const [type, key] of [['member', 'join'], ['share', 'share'], ['follow', 'follow']]) {
     game.on(type, ev => {
       if (!unique(ev)) return;
+      const vk = viewerKey(ev.user);
       if (type === 'follow') {
-        const id = ev.user?.id || ev.user?.uniqueId;
-        if (id && followed.has(id)) return;
-        if (id) followed.add(id);
+        if (vk && followed.has(vk)) return;
+        if (vk) followed.add(vk);
+      }
+      if (type === 'share') {
+        if (vk && shared.has(vk)) return;
+        if (vk) shared.add(vk);
       }
       if (type === 'follow' || type === 'share') {
-        const vk = viewerKey(ev.user);
         const t = vk ? (viewerTeam.get(vk) || 0) : 0;
-        if (t) emitTeamGod(t, 1000, ev.user); // Follow/Share tiếp sức +1000m cho phe đã chọn!
+        if (t) emitTeamGod(t, 1000, ev.user); // Follow/Share tiếp sức +1000m (tối đa 1 lần/người)
       }
       social(key, ev);
     });

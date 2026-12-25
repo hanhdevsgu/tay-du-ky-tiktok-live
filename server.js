@@ -122,14 +122,14 @@ function broadcastHud(event, data) {
   }
 }
 
-function getTopDonators(limit = 10) {
+function getTopDonators(limit = 5) {
   const map = store.donators && typeof store.donators === 'object' ? store.donators : {};
   return Object.values(map)
     .sort((a, b) => (b.diamonds || 0) - (a.diamonds || 0))
     .slice(0, limit);
 }
 
-function getTopLikers(limit = 10) {
+function getTopLikers(limit = 5) {
   const map = store.likers && typeof store.likers === 'object' ? store.likers : {};
   return Object.values(map)
     .sort((a, b) => (b.likes || 0) - (a.likes || 0))
@@ -301,6 +301,8 @@ function sanitizeName(name) {
 }
 
 const matchInteractors = new Map();
+const sessionFollowed = new Set();
+const sessionShared = new Set();
 function recordInteraction(user, pts = 1) {
   if (!user) return;
   const uid = String(user.id || user.uniqueId || user.name || '');
@@ -422,11 +424,17 @@ async function connectTikTok(rawUsername) {
     });
     conn.on('follow', (d) => {
       const user = normUser(d);
+      const fk = String(user.id || user.uniqueId || user.name || '').trim().toLowerCase();
+      if (fk && sessionFollowed.has(fk)) return;
+      if (fk) sessionFollowed.add(fk);
       recordInteraction(user, 15);
       dispatchEvent('follow', { id: eventMsgId(d), user });
     });
     conn.on('share', (d) => {
       const user = normUser(d);
+      const sk = String(user.id || user.uniqueId || user.name || '').trim().toLowerCase();
+      if (sk && sessionShared.has(sk)) return;
+      if (sk) sessionShared.add(sk);
       recordInteraction(user, 15);
       dispatchEvent('share', { id: eventMsgId(d), user });
     });
@@ -434,10 +442,15 @@ async function connectTikTok(rawUsername) {
       const key = String(d?.common?.displayText?.key || '').toLowerCase();
       const act = Number(d?.actionType || 0);
       const user = normUser(d);
+      const uk = String(user.id || user.uniqueId || user.name || '').trim().toLowerCase();
       if (act === 1 || key.includes('follow')) {
+        if (uk && sessionFollowed.has(uk)) return;
+        if (uk) sessionFollowed.add(uk);
         recordInteraction(user, 15);
         dispatchEvent('follow', { id: eventMsgId(d), user });
       } else if (act === 3 || key.includes('share')) {
+        if (uk && sessionShared.has(uk)) return;
+        if (uk) sessionShared.add(uk);
         recordInteraction(user, 15);
         dispatchEvent('share', { id: eventMsgId(d), user });
       }

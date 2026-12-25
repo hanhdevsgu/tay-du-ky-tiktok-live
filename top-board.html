@@ -149,11 +149,11 @@
   <div class="board">
     <div class="board-inner">
       <div class="col left">
-        <div class="col-title">TOP TAP TIM ♥</div>
+        <div class="col-title">TOP 5 TAP TIM ♥</div>
         <div id="likesList" class="list"></div>
       </div>
       <div class="col right">
-        <div class="col-title">TOP DONATE ★</div>
+        <div class="col-title">TOP 5 DONATE ★</div>
         <div id="donatesList" class="list"></div>
       </div>
     </div>
@@ -176,7 +176,7 @@
     }
 
     function renderLikes(list) {
-      const arr = Array.isArray(list) ? list.slice(0, 8) : [];
+      const arr = Array.isArray(list) ? list.slice(0, 5) : [];
       if (!arr.length) {
         likesEl.innerHTML = '<div class="empty-hint">Chưa có ai tap tim...</div>';
         return;
@@ -193,7 +193,7 @@
     }
 
     function renderDonates(list) {
-      const arr = Array.isArray(list) ? list.slice(0, 8) : [];
+      const arr = Array.isArray(list) ? list.slice(0, 5) : [];
       if (!arr.length) {
         donatesEl.innerHTML = '<div class="empty-hint">Chưa có ai tặng quà...</div>';
         return;
