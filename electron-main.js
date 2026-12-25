@@ -89,7 +89,7 @@ function createWindow() {
     webPreferences: {
       nodeIntegration: false,
       contextIsolation: true,
-      backgroundThrottling: true,
+      backgroundThrottling: false,
     },
   });
 
@@ -132,6 +132,7 @@ function createWindow() {
   });
 }
 
+app.commandLine.appendSwitch('autoplay-policy', 'no-user-gesture-required');
 app.commandLine.appendSwitch('js-flags', '--max-old-space-size=384');
 app.commandLine.appendSwitch('force-gpu-mem-available-mb', '256');
 app.commandLine.appendSwitch('renderer-process-limit', '2');

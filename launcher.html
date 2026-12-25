@@ -162,35 +162,47 @@
   <script>
     const $ = (id) => document.getElementById(id);
     const ytAudio = $('ytAudio');
-    // Logarithmic broadcast volume curve (max 45% amplitude so background music NEVER drowns out voice!)
+    // Broadcast volume curve (gentle background ceiling 26% so voice is ALWAYS clearly on top!)
     let duckFactor = 1.0;
     function calcTargetVol() {
       const pct = Math.max(0, Math.min(100, Number($('ytVol').value) || 0));
       if (pct <= 0) return 0;
-      const base = Math.pow(pct / 100, 2.35) * 0.45;
-      return Math.max(0, Math.min(0.45, base * duckFactor));
+      const base = Math.pow(pct / 100, 2.2) * 0.26;
+      return Math.max(0, Math.min(0.26, base * duckFactor));
     }
     function applyYtVol() {
-      ytAudio.volume = calcTargetVol();
+      const target = calcTargetVol();
+      if (Math.abs(ytAudio.volume - target) > 0.001) ytAudio.volume = target;
     }
     applyYtVol();
 
-    // Real-time Microphone Auto-Ducking (drops YouTube music to 18% immediately when you speak!)
+    // Real-time Microphone Auto-Ducking (runs even in background, drops music -94% the instant you speak!)
+    let micCtx = null;
     let micAnalyser = null;
     let micData = null;
     let duckHoldUntil = 0;
     async function initMicDucking() {
+      if (micCtx && micCtx.state === 'suspended') {
+        try { await micCtx.resume(); } catch {}
+      }
       if (micAnalyser || !navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) return;
       try {
-        const stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false } });
-        const ac = new (window.AudioContext || window.webkitAudioContext)();
-        const src = ac.createMediaStreamSource(stream);
-        micAnalyser = ac.createAnalyser();
+        const stream = await navigator.mediaDevices.getUserMedia({
+          audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true },
+        });
+        micCtx = new (window.AudioContext || window.webkitAudioContext)();
+        if (micCtx.state === 'suspended') {
+          try { await micCtx.resume(); } catch {}
+        }
+        const src = micCtx.createMediaStreamSource(stream);
+        micAnalyser = micCtx.createAnalyser();
         micAnalyser.fftSize = 256;
+        micAnalyser.smoothingTimeConstant = 0.2;
         src.connect(micAnalyser);
         micData = new Uint8Array(micAnalyser.fftSize);
         $('duckState').textContent = '🟢 Mic sẵn sàng';
         setInterval(() => {
+          if (micCtx && micCtx.state === 'suspended') micCtx.resume().catch(() => {});
           if (!$('duckToggle').checked) {
             duckFactor = 1.0;
             applyYtVol();
@@ -205,20 +217,21 @@
           }
           const rms = Math.sqrt(sumSq / micData.length);
           const now = Date.now();
-          if (rms > 0.025) {
-            duckHoldUntil = now + 650;
+          if (rms > 0.012) {
+            duckHoldUntil = now + 1100;
           }
           const speaking = now < duckHoldUntil;
-          const targetDuck = speaking ? 0.18 : 1.0;
-          duckFactor += (targetDuck - duckFactor) * (speaking ? 0.45 : 0.12);
+          const targetDuck = speaking ? 0.06 : 1.0;
+          duckFactor += (targetDuck - duckFactor) * (speaking ? 0.82 : 0.08);
           applyYtVol();
-          $('duckState').textContent = speaking ? '🎙️ Đang nói (-82%)' : '🟢 Mic sẵn sàng';
-        }, 50);
+          $('duckState').textContent = speaking ? '🎙️ Đang nói (-94%)' : '🟢 Mic sẵn sàng';
+        }, 40);
       } catch (e) {
         $('duckState').textContent = 'Chưa cấp mic';
       }
     }
     initMicDucking();
+    window.addEventListener('pointerdown', () => { initMicDucking(); }, { passive: true });
     setTimeout(() => {
       const f = $('adminFrame');
       if (f && !f.src) f.src = '/admin/';
